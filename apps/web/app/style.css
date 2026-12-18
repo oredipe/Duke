@@ -1,0 +1,35 @@
+body {
+  background: var(--ivory);
+  color: var(--ink);
+  font: 1.125rem/1.5 system-ui;
+  margin: 0;
+}
+main {
+  max-width: 34rem;
+  margin: 12vh auto;
+  padding: 2rem;
+}
+header {
+  color: var(--plum);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+h1 {
+  font-size: clamp(2rem, 6vw, 3rem);
+  line-height: 1.15;
+  margin: 2rem 0 1rem;
+}
+a {
+  display: inline-block;
+  background: var(--peach);
+  border: 1px solid var(--terracotta);
+  color: var(--ink);
+  padding: 0.8rem 1.25rem;
+  border-radius: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}

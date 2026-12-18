@@ -1,0 +1,634 @@
+main:has(.merchant) {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.grove.merchant {
+  min-height: 100dvh;
+  font-size: 14px;
+  background: #fbf8f6;
+}
+.merchant .merWidth {
+  width: min(1180px, 92%);
+  margin: auto;
+}
+.merBar {
+  background: var(--plum);
+  color: white;
+}
+.merNav,
+.merTools,
+.merTools > div,
+.merTitle,
+.merFilters,
+.merBetween,
+.merStore,
+.merProduct,
+.merMessage,
+.merSummary > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.merNav {
+  min-height: 82px;
+  gap: 5%;
+}
+.merchant .wordmark,
+.merchant .merNav button,
+.merchant .merNav small {
+  color: white;
+}
+.merchant .wordmark svg {
+  color: var(--peach);
+}
+.merNav nav {
+  display: flex;
+  gap: 10px;
+  margin-right: auto;
+}
+.merchant .merNav button {
+  padding: 8px 18px;
+  border-radius: 28px;
+}
+.merchant .merNav button:hover:not(:disabled) {
+  background: #ffffff1a;
+}
+.merchant .merNav button[aria-current],
+.merchant .merNav button[aria-current]:hover:not(:disabled) {
+  background: var(--peach);
+  color: var(--ink);
+}
+.merNav button span,
+.merFilters h2 small {
+  background: var(--lilac);
+  color: var(--plum);
+  border-radius: 24px;
+  font-size: 12px;
+  padding: 2px 8px;
+  letter-spacing: 0;
+}
+.merNav button:focus-visible {
+  outline-color: white;
+}
+.merStore {
+  line-height: 1.35;
+  font-weight: 650;
+}
+.merStore span,
+.merCounts button > span:first-child {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  background: var(--lilac);
+  color: var(--plum);
+}
+.merchant small {
+  display: block;
+  font-weight: 450;
+}
+.merchant .merStore small {
+  color: var(--lilac);
+}
+.merBody {
+  padding-bottom: 64px;
+}
+.merTools {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.merchant .merTools button,
+.merchant .merTools select {
+  color: var(--plum);
+  font-size: 13px;
+  background: none;
+  border: none;
+  padding: 0 6px;
+}
+.merchant select {
+  font:
+    550 14px Inter,
+    system-ui;
+  color: var(--ink);
+  background: white;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  min-height: 48px;
+  padding: 0 12px;
+  cursor: pointer;
+}
+.merTitle {
+  margin: 30px 0 24px;
+}
+.grove.merchant h1 {
+  font-size: clamp(32px, 4vw, 40px);
+  margin-bottom: 6px;
+}
+.merchant .merTitle p {
+  font-size: 15px;
+  color: var(--muted);
+}
+.merchant .merAlert {
+  background: var(--blush);
+  color: var(--terracotta);
+  border-radius: 30px;
+  padding: 8px 16px;
+}
+.merAlert svg:last-child,
+.merTable button svg,
+.merTools svg {
+  width: 17px;
+}
+.merCounts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.merchant .merCounts button {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  gap: 16px;
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 500;
+  color: var(--muted);
+}
+.merchant .merCounts button[aria-pressed="true"] {
+  outline: 2px solid var(--plum);
+  outline-offset: -2px;
+  background: var(--ivory);
+}
+.merCounts strong {
+  display: block;
+  font:
+    750 30px/1.3 "Plus Jakarta Sans",
+    system-ui;
+  color: var(--ink);
+}
+.merchant .merCounts button > span:first-child {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+}
+.merCounts button:first-child > span:first-child {
+  background: var(--blush);
+  color: var(--terracotta);
+}
+.merCounts button:nth-child(3) > span:first-child {
+  background: var(--warningBg);
+  color: var(--warning);
+}
+.merCounts button:last-child > span:first-child {
+  background: var(--infoBg);
+  color: var(--info);
+}
+.merPanel {
+  background: white;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.merFilters {
+  padding: 20px 24px;
+  flex-wrap: wrap;
+}
+.grove.merchant h2 {
+  font-size: 21px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+.merSearch {
+  position: relative;
+  width: min(100%, 300px);
+}
+.merSearch svg {
+  position: absolute;
+  top: 13px;
+  left: 12px;
+  color: var(--muted);
+}
+.merchant .merSearch input {
+  padding-left: 42px;
+  font-size: 14px;
+  background: var(--subtle);
+  border-color: var(--line);
+}
+.merTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.merTable th {
+  background: var(--subtle);
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.merTable :is(th, td) {
+  padding: 14px 12px;
+  border-top: 1px solid var(--line);
+}
+.merTable tr > :first-child {
+  padding-left: 24px;
+}
+.merTable tr > :last-child {
+  padding-right: 24px;
+  text-align: right;
+}
+.merTable tbody tr:hover {
+  background: var(--ivory);
+}
+.merTable button {
+  color: var(--plum);
+  padding: 0 8px;
+}
+.merTable small {
+  margin-top: 3px;
+}
+.merProduct {
+  justify-content: flex-start;
+}
+.merProduct img {
+  border-radius: 12px;
+  object-fit: cover;
+}
+.merBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 20px;
+  padding: 5px 11px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--subtle);
+  color: var(--muted);
+}
+.merBadge:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.merBadge:is([data-status="Paid"], [data-status="Low stock"]) {
+  background: var(--blush);
+  color: var(--terracotta);
+}
+.merBadge[data-status="Accepted"] {
+  background: var(--lilac);
+  color: var(--plum);
+}
+.merBadge[data-status="Packed"] {
+  background: var(--warningBg);
+  color: var(--warning);
+}
+.merBadge[data-status="Shipped"] {
+  background: var(--infoBg);
+  color: var(--info);
+}
+.merBadge:is([data-status="Delivered"], [data-status="In stock"]) {
+  background: var(--successBg);
+  color: var(--success);
+}
+.merBadge:is([data-status="Finance review"], [data-status="Out of stock"]) {
+  background: var(--errorBg);
+  color: var(--error);
+}
+.merMessage,
+.merSummary {
+  background: var(--lilac);
+  color: var(--plum);
+  padding: 14px 18px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+.merchant .merMessage {
+  margin-bottom: 16px;
+}
+.merEmpty,
+.merDrawer,
+.merDrawer form,
+.merSummary,
+.merDrawer label {
+  display: grid;
+  gap: 16px;
+}
+.merEmpty {
+  justify-items: center;
+  padding: 40px 16px;
+}
+.merchant .merEmpty h2 {
+  margin: auto;
+}
+.merchant dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  border: 0;
+  width: min(460px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.merchant dialog::backdrop {
+  background: #27132e66;
+}
+.merDrawer {
+  padding: 24px;
+  gap: 22px;
+}
+.merDrawer h3 {
+  font-size: 17px;
+  margin-bottom: 6px;
+}
+.merDrawer form,
+.merDrawer label {
+  font-weight: 550;
+  gap: 10px;
+}
+.merDrawer [role="alert"] {
+  color: var(--error);
+}
+.merSummary {
+  background: var(--ivory);
+  margin: 0;
+  gap: 10px;
+}
+.merSummary div:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+@media (max-width: 950px) {
+  .merNav {
+    gap: 14px;
+  }
+  .merchant .merNav button {
+    padding: 6px 10px;
+  }
+  .merchant .merCounts button {
+    padding: 14px;
+    gap: 10px;
+  }
+  .merchant .merWidth {
+    width: 95%;
+  }
+  .merTable :is(th, td) {
+    padding: 12px 6px;
+  }
+  .merTable tr > :first-child {
+    padding-left: 12px;
+  }
+  .merTable tr > :last-child {
+    padding-right: 12px;
+  }
+  .merFilters {
+    padding: 16px;
+  }
+  .merSearch {
+    width: 260px;
+  }
+}
+@media (max-width: 800px) {
+  .merchant .merWidth {
+    width: 92%;
+  }
+  .merNav {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 0;
+  }
+  .merNav nav {
+    order: 3;
+    width: 100%;
+  }
+  .merNav button {
+    flex: 1;
+  }
+  .merCounts {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .merTable,
+  .merTable tbody {
+    display: block;
+  }
+  .merTable thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .merTable tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 16px;
+    align-items: center;
+    border-top: 1px solid var(--line);
+  }
+  .merTable tbody tr td {
+    padding: 0;
+    border: 0;
+  }
+  .merTable tr td:last-child {
+    margin-left: auto;
+  }
+  .merTable tr td:has(.merProduct) {
+    width: 100%;
+    order: -1;
+  }
+  .merTitle,
+  .merTools,
+  .merFilters {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .merTitle {
+    margin: 16px 0;
+  }
+  .merTools {
+    gap: 0;
+    padding-bottom: 0;
+  }
+  .merTools > div {
+    gap: 4px;
+    width: 100%;
+  }
+  .merFilters h2,
+  .merSearch {
+    width: 100%;
+  }
+  .merFilters select {
+    width: 100%;
+  }
+  .merchant .merCounts button > span:first-child {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+  .merCounts strong {
+    font-size: 24px;
+  }
+  .merchant .merCounts button {
+    padding: 12px;
+    gap: 8px;
+    border-radius: 16px;
+  }
+  .merchant .merSearch input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .merStore span {
+    display: none;
+  }
+  .merDrawer {
+    padding: 16px;
+  }
+  .merchant .wordmark {
+    font-size: 23px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .merDrawer {
+    animation: mer-in 0.2s ease-out;
+  }
+  @keyframes mer-in {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+  }
+}
+
+.merchant .merTable button:hover:not(:disabled) {
+  background: var(--lilac);
+}
+.merchant .merSearch input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.merchant .merTitle h1 {
+  color: var(--plum);
+}
+@media (max-width: 800px) {
+  .merchant .merTitle p {
+    display: none;
+  }
+  .merchant .merTitle h1 {
+    margin: 0;
+  }
+  .merFilters h2 {
+    width: auto;
+  }
+  .merFilters .merSearch {
+    order: 3;
+  }
+  .merFilters select {
+    width: auto;
+    max-width: 100%;
+  }
+  .merTable tr td:has(.merBadge) {
+    margin-left: auto;
+  }
+  .merTable tr td:last-child {
+    margin-left: 0;
+  }
+  .merTable tr {
+    gap: 8px 12px;
+  }
+  .merTable tr td:has(.merProduct) + td {
+    flex: 1;
+  }
+  .merNav {
+    padding: 10px 0;
+    gap: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .merTable tr td:has(.merBadge) {
+    margin-left: 0;
+  }
+  .merTable tr td:last-child {
+    margin-left: auto;
+  }
+  .merTable tr td:has(.merProduct) + td {
+    min-width: 88px;
+  }
+  .merchant .merAlert {
+    padding: 6px 10px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .merTools {
+    padding-top: 6px;
+  }
+  .merchant .merCounts button {
+    padding: 8px 10px;
+  }
+  .merchant .merFilters h2 {
+    font-size: 17px;
+  }
+}
+
+.merchant .merFilters select {
+  appearance: none;
+  padding: 0 44px 0 16px;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23593A62' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 15px center / 16px;
+}
+@media (forced-colors: active) {
+  .merchant .merFilters select {
+    appearance: auto;
+    background-image: none;
+    padding-right: 16px;
+  }
+}
+.merTrail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.merTrail svg {
+  width: 16px;
+  height: 16px;
+}
+.merchant .merTrail button {
+  padding: 0 4px;
+  gap: 4px;
+  color: var(--plum);
+}
+.merTrail [aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.merBody > .merTrail {
+  margin-top: 10px;
+}
+.merBody > .merTrail button {
+  margin-right: 10px;
+}
+.merTrail + .merTitle {
+  margin-top: 6px;
+}
+.merDrawer .merTrail {
+  margin-bottom: -12px;
+}

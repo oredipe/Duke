@@ -1,0 +1,152 @@
+export const samples = {
+  ride: "Golden retriever with ears blowing in the breeze",
+  flowers: "Tabby cat peeking through flowers",
+  cuddles: "Woman cuddling a little white dog",
+  bunny: "Rabbit among daisies",
+  rain: "Dachshund in a yellow raincoat",
+  nap: "Ginger kitten asleep on a blanket",
+  waves: "Labrador splashing in the waves",
+  parakeet: "Green parakeet on a branch",
+  kitten: "Cream kitten cradled at home",
+  corgi: "Corgi jumping over a bar",
+  berry: "Guinea pig eating a strawberry",
+  sun: "Black cat in warm sunlight",
+  garden: "A golden retriever with a friend in the garden",
+  jump: "A black and white puppy jumping against a blue sky",
+  sofa: "A tabby kitten resting on a sofa",
+};
+export type Photo = keyof typeof samples;
+export type Attachment = { photo: Photo; alt: string };
+export type Pet = {
+  id: number;
+  name: string;
+  species: string;
+  breed: string;
+  photo?: Photo;
+  visible: boolean;
+  showBreed: boolean;
+};
+export type Draft = { text: string; media: Attachment[]; pet?: number };
+export type Post = Draft & {
+  id: number;
+  author: string;
+  liked?: boolean;
+  saved?: boolean;
+  hidden?: boolean;
+  likes: number;
+  comments: string[];
+  topic?: string;
+  tags?: string[];
+  featured?: boolean;
+};
+export const blank = (): Draft => ({ text: "", media: [] });
+export const emptyPet = (): Pet => ({
+  id: 0,
+  name: "",
+  species: "",
+  breed: "",
+  visible: false,
+  showBreed: false,
+});
+export const milo: Pet = {
+  ...emptyPet(),
+  id: 1,
+  name: "Milo",
+  species: "Dog",
+  breed: "Border collie",
+  photo: "jump",
+};
+export const initialPosts: Post[] = [
+  {
+    id: 1,
+    author: "Teni James",
+    topic: "Outdoor adventures",
+    tags: ["Dogs", "Adventures"],
+    text: "All four paws off the ground! First trip to the park with Ziggy.",
+    media: [{ photo: "jump", alt: samples.jump }],
+    likes: 24,
+    comments: ["Look at those ears!"],
+  },
+  {
+    id: 2,
+    author: "Ada Cole",
+    topic: "Cat life",
+    tags: ["Cats", "Cosy days"],
+    text: "Nala has officially claimed the best seat in the house.",
+    media: [{ photo: "sofa", alt: samples.sofa }],
+    likes: 16,
+    comments: [],
+  },
+  {
+    id: 3,
+    author: "Teni James",
+    topic: "Outdoor adventures",
+    tags: ["Dogs", "Adventures"],
+    text: "What’s your favourite quiet spot for a Sunday walk?",
+    media: [],
+    likes: 7,
+    comments: [],
+  },
+];
+export function eligible(
+  posts: Post[],
+  blocked: string[],
+  following?: string[],
+) {
+  return posts.filter(
+    (p) =>
+      !blocked.includes(p.author) &&
+      (!following || following.includes(p.author)),
+  );
+}
+export function publicPet(pets: Pet[], id?: number) {
+  const pet = pets.find((p) => p.id === id && p.visible);
+  if (pet)
+    return {
+      id: pet.id,
+      name: pet.name,
+      photo: pet.photo,
+      species: pet.species,
+      breed: pet.showBreed ? pet.breed : undefined,
+    };
+}
+export function validate(d: Draft, pets: Pet[]) {
+  if (!d.text.trim() && !d.media.length)
+    return "Write something or add a photo.";
+  if (d.media.some((m) => !m.alt.trim()))
+    return "Describe each photo for people using screen readers.";
+  if (d.pet !== undefined && !publicPet(pets, d.pet))
+    return "Remove the unavailable pet tag.";
+}
+export function publish(
+  posts: Post[],
+  pets: Pet[],
+  draft: Draft,
+  id: number,
+  editing: boolean,
+) {
+  if (validate(draft, pets)) return posts;
+  const old = posts.find((p) => p.id === id);
+  if (editing ? old?.author !== "me" : !!old) return posts;
+  return old
+    ? posts.map((p) => (p.id === id ? { ...p, ...draft, pet: draft.pet } : p))
+    : [{ ...draft, id, author: "me", likes: 0, comments: [] }, ...posts];
+}
+
+export function postOptions(post: Post, following: string[]) {
+  const common = [
+    post.saved ? "Remove from saved" : "Save post",
+    "Share",
+    "Copy link",
+  ] as const;
+  if (post.author === "me")
+    return [...common, "Edit post", "Delete post"] as const;
+  return [
+    ...common,
+    "Not interested",
+    ...(following.includes(post.author) ? ["Unfollow" as const] : []),
+    "Report post",
+    "Block account",
+  ] as const;
+}
+export type Option = ReturnType<typeof postOptions>[number];

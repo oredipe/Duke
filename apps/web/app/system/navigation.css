@@ -1,0 +1,251 @@
+#navigation,
+.grove .buttonSamples {
+  grid-column: 1/-1;
+  scroll-margin-top: 16px;
+}
+.grove .comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(20px, 4vw, 52px);
+  max-width: 890px;
+  margin: 32px auto 0;
+}
+.grove .sampleNav {
+  min-width: 0;
+}
+.grove .sampleNav > p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 6px 0 18px;
+}
+.grove .handset {
+  border-radius: 32px;
+  overflow: hidden;
+  background: var(--ivory);
+  box-shadow:
+    0 4px 18px #202d3414,
+    0 0 0 1px #202d341a;
+}
+.grove .appBar {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 48px 1fr 48px;
+  padding: 7px 12px;
+  text-align: center;
+}
+.grove .appBar .wordmark {
+  font-size: 21px;
+  justify-content: center;
+  gap: 5px;
+}
+.grove .appBar .wordmark svg {
+  width: 26px;
+}
+.grove .appBar button,
+.grove .accountModal .between button {
+  padding: 0;
+  width: 48px;
+  color: var(--plum);
+}
+.grove .appBar button svg {
+  width: 28px;
+  height: 28px;
+}
+.grove .appBar img,
+.grove .person img {
+  width: 35px;
+  height: 35px;
+  object-fit: cover;
+  object-position: left;
+  border-radius: 50%;
+}
+.grove .photoStage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 390px;
+  padding: 14px;
+  gap: 22px;
+}
+.grove .photoStage > img,
+.grove .photoStage:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.grove .photoStage:after {
+  content: "";
+  background: linear-gradient(
+    transparent 25%,
+    #1e102380 52%,
+    #1e1023d9 73%,
+    #1e102340
+  );
+  z-index: -1;
+}
+.grove .scene {
+  color: white;
+  display: grid;
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 6px #000;
+}
+.grove .scene b {
+  font: 750 21px var(--font-heading);
+}
+.grove .photoStage nav {
+  display: flex;
+  position: relative;
+  align-items: center;
+  padding: 6px;
+  gap: 0;
+  border-radius: 40px;
+  box-shadow: 0 10px 24px #1e102338;
+  isolation: isolate;
+}
+.grove .photoStage nav button {
+  flex: 1 1 0;
+  min-width: 48px;
+  padding: 0;
+  gap: 6px;
+  font-size: 13px;
+  border-radius: 40px;
+  background: none;
+}
+.grove .Glide {
+  background: #593a62ee;
+  border: 1px solid #ffffff4a;
+}
+.grove .Glide button {
+  color: white;
+}
+.grove .Glide button[aria-current] {
+  background: var(--lilac);
+  color: var(--plum);
+  flex-grow: 2;
+  font-weight: 750;
+}
+.grove .Glide button:not([aria-current]) span {
+  display: none;
+}
+.grove .Glide button:focus-visible {
+  outline-color: var(--peach);
+}
+.grove .photoStage .Ripple {
+  background: #fff8f3e3;
+  border: 1px solid #fffe;
+  backdrop-filter: blur(18px) saturate(160%);
+  padding: 6px 0;
+}
+.grove .Ripple:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 4px;
+  bottom: 4px;
+  left: 1%;
+  width: 23%;
+  border-radius: 36px;
+  background: var(--peach);
+  border: 1px solid var(--terracotta);
+  box-sizing: border-box;
+  transform: translateX(calc(var(--tab) * 108.696%));
+}
+.grove .photoStage .Ripple button {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--plum);
+}
+.grove .photoStage .Ripple button[aria-current] {
+  color: var(--ink);
+  font-weight: 750;
+}
+.grove .person {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.grove .person img {
+  width: 52px;
+  height: 52px;
+}
+.grove .accountModal .path,
+.grove .accountModal summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 52px;
+  cursor: pointer;
+  width: 100%;
+  padding: 0 6px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+}
+.grove .accountModal summary:after {
+  content: "⌄";
+}
+.grove .accountModal details[open] summary:after {
+  content: "⌃";
+}
+.grove .accountModal details p {
+  margin: 0 6px 18px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.grove .accountModal form,
+.grove .accountModal label {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.grove .accountModal :is(textarea, input) {
+  font: 16px Inter;
+  color: var(--ink);
+  width: 100%;
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 10px;
+}
+.grove .accountModal textarea {
+  min-height: 100px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grove .Ripple:before {
+    transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  .grove .Glide button {
+    transition:
+      flex-grow 0.25s ease,
+      background-color 0.15s;
+  }
+}
+@media (max-width: 800px) {
+  .grove .comparison {
+    grid-template-columns: minmax(0, 420px);
+    justify-content: center;
+    gap: 36px;
+  }
+}
+@media (max-width: 430px) {
+  .grove .photoStage {
+    padding: 9px;
+    min-height: 340px;
+  }
+}
+@media (max-width: 360px) {
+  .grove .photoStage .Glide button[aria-current] {
+    flex-direction: column;
+    gap: 0;
+    font-size: 11px;
+  }
+}

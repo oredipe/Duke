@@ -1,0 +1,375 @@
+main:has(.vt) {
+  max-width: none;
+  padding: 0;
+  margin: 0;
+}
+.grove.vt {
+  background: #fbf8f6;
+  min-height: 100dvh;
+  padding-bottom: 54px;
+  font-size: 15px;
+}
+.vtWidth {
+  width: min(92%, 1100px);
+  margin: auto;
+}
+.vtBetween,
+.vtIdentity,
+.vtHero,
+.vtActions,
+.vtSwitch,
+.vt h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vtBetween {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.vtBar {
+  background: var(--plum);
+  padding: 18px 0;
+}
+.vtBar .wordmark,
+.vtIdentity {
+  color: white;
+}
+.vtBar .wordmark svg {
+  color: var(--peach);
+}
+.vtIdentity {
+  font-weight: 600;
+}
+.vtIdentity > span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: var(--lilac);
+  color: var(--plum);
+  border-radius: 50%;
+}
+.vt small {
+  display: block;
+  font-weight: 450;
+}
+.vt .vtIdentity small {
+  color: var(--lilac);
+}
+.vtTools {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.vt .vtTools button {
+  padding: 0 4px;
+  font-size: 13px;
+}
+.vtTools svg {
+  width: 18px;
+}
+.vtTitle {
+  margin: 30px 0 24px;
+}
+.grove.vt h1 {
+  color: var(--plum);
+  font-size: clamp(32px, 4vw, 40px);
+  margin-bottom: 5px;
+}
+.vtTitle p {
+  color: var(--muted);
+}
+.vtSwitch {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 4px;
+  gap: 0;
+}
+.vt .vtSwitch button {
+  border-radius: 26px;
+}
+.vt .vtSwitch button[aria-pressed="true"],
+.vt .vtSwitch button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--peach);
+  border-color: var(--terracotta);
+}
+.vtColumns {
+  display: grid;
+  grid-template-columns: 32% minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.vtCard {
+  background: white;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.vtQueue {
+  padding: 16px;
+}
+.vtQueue .vtBetween {
+  padding: 8px 6px 18px;
+}
+.grove .vtQueue h2,
+.grove.vt h3 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+}
+.vtList,
+.vtSpace,
+.vtSection,
+.vt form,
+.vt label {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.vtList {
+  gap: 6px;
+}
+.vt img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.vt .vtList button {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 14px;
+  gap: 12px;
+  border-radius: 18px;
+  flex-wrap: wrap;
+}
+.vtList strong {
+  font-size: 17px;
+}
+.vtList small {
+  margin-top: 4px;
+}
+.vt .vtList button[aria-current],
+.vt .vtList button[aria-current]:hover:not(:disabled) {
+  background: var(--blush);
+  border-color: var(--terracotta);
+}
+.vtList button > :last-child {
+  margin-left: auto;
+  color: var(--plum);
+}
+.vtState {
+  font-size: 12px;
+}
+.vtHero {
+  padding: 28px;
+  gap: 20px;
+  background: var(--lilac);
+  flex-wrap: wrap;
+}
+.grove .vtHero h2 {
+  font-size: 34px;
+  color: var(--plum);
+  margin: 4px 0;
+}
+.vtMeta,
+.vtTag {
+  color: var(--plum);
+  font:
+    600 13px Inter,
+    system-ui;
+}
+.vtTag {
+  margin-left: auto;
+  background: white;
+  padding: 9px 14px;
+  border-radius: 22px;
+}
+.vtSpace {
+  padding: 28px;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.vtFacts {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: 14px;
+}
+.vtFacts small {
+  margin-bottom: 5px;
+}
+.vtRecord,
+.vtHint {
+  background: var(--ivory);
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+.vtRecord h3,
+.vtSection h3 {
+  color: var(--plum);
+  gap: 8px;
+}
+.vtRecord p {
+  margin-top: 8px;
+}
+.vt .vtRecord button {
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.vtActions {
+  flex-wrap: wrap;
+}
+.vtSection {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.vt label {
+  font-weight: 600;
+  gap: 6px;
+}
+.vt textarea,
+.vt input {
+  width: 100%;
+  font:
+    400 16px/1.5 Inter,
+    system-ui;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  resize: vertical;
+  color: var(--ink);
+}
+.vt p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.vt dialog {
+  width: min(94%, 480px);
+  color: var(--ink);
+  border: none;
+  border-radius: 22px;
+  padding: 24px;
+  max-height: 92dvh;
+}
+.vt dialog::backdrop {
+  background: #27132e77;
+}
+.vt [role="alert"] {
+  color: var(--error);
+}
+.vtSlots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.vt .vtSlots button {
+  background: var(--lilac);
+  flex-direction: column;
+  padding: 12px;
+  color: var(--plum);
+}
+.vt .vtSlots [aria-pressed="true"] {
+  background: var(--blush);
+  border-color: var(--terracotta);
+}
+.vt .vtSlots :disabled {
+  background: var(--subtle);
+  color: var(--muted);
+}
+@media (max-width: 940px) {
+  .vtColumns {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .vtList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vtQueue {
+    padding: 12px;
+  }
+  .vt .vtList button {
+    padding: 10px;
+  }
+  .vtTitle {
+    margin: 20px 0;
+  }
+}
+@media (max-width: 640px) {
+  .vtWidth {
+    width: 94%;
+  }
+  .vtIdentity > span,
+  .vtList svg {
+    display: none;
+  }
+  .vtIdentity {
+    text-align: right;
+    font-size: 13px;
+  }
+  .vt .wordmark {
+    font-size: 21px;
+    gap: 4px;
+  }
+  .vtBar svg {
+    width: 26px;
+  }
+  .vtBar {
+    padding: 14px 0;
+  }
+  .vtTools {
+    gap: 0;
+    padding: 4px 0;
+  }
+  .vtSwitch {
+    width: 100%;
+  }
+  .vtSwitch button {
+    flex: 1;
+    padding: 0 8px;
+  }
+  .vt .vtList button {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px;
+    padding: 8px;
+  }
+  .vtList img {
+    width: 32px;
+    height: 32px;
+  }
+  .vt .vtList small {
+    font-size: 12px;
+  }
+  .vtList .vtState {
+    grid-column: 1/-1;
+  }
+  .vtHero,
+  .vtSpace {
+    padding: 18px;
+    gap: 14px;
+  }
+  .vtHero img {
+    width: 60px;
+    height: 60px;
+  }
+  .vtTag {
+    margin: 0;
+  }
+  .vtFacts,
+  .vtSlots {
+    grid-template-columns: 1fr 1fr;
+  }
+  .vtRecord {
+    padding: 14px;
+  }
+  .vtTitle p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .vtList img {
+    display: none;
+  }
+  .vt .vtList button {
+    grid-template-columns: 1fr;
+  }
+}

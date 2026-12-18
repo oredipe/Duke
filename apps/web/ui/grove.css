@@ -1,0 +1,210 @@
+@font-face {
+  font-family: Inter;
+  src: url("../app/brand/assets/inter.woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../app/brand/assets/plus-jakarta-sans.woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+.grove,
+.grove * {
+  box-sizing: border-box;
+}
+.grove {
+  background: var(--ivory);
+  color: var(--ink);
+  font:
+    var(--size-body)/1.5 var(--font-body),
+    system-ui;
+}
+.grove :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.grove :is(h1, h2, h3, .wordmark) {
+  font:
+    750 var(--size-title)/1.2 var(--font-heading),
+    system-ui;
+  letter-spacing: -0.04em;
+}
+.grove .wordmark {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-sm);
+  color: var(--plum);
+  font-size: 28px;
+  font-weight: 800;
+}
+.grove :is(button, input) {
+  min-height: var(--target);
+  border-radius: var(--round-input);
+  padding: 0 var(--gap-lg);
+  font:
+    600 var(--size-label)/1.35 var(--font-body),
+    system-ui;
+  border: 1px solid transparent;
+  color: var(--ink);
+  background: none;
+}
+.grove button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap-sm);
+}
+.grove :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.grove button:hover:not(:disabled) {
+  background: var(--subtle);
+}
+.grove button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.grove button:disabled {
+  cursor: not-allowed;
+}
+.grove .primary,
+.grove .choices button[aria-pressed="true"] {
+  background: var(--peach);
+  color: var(--ink);
+  border-color: var(--terracotta);
+}
+.grove .primary:hover:not(:disabled),
+.grove .choices button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--blush);
+}
+.grove .secondary,
+.grove .choices button {
+  border-color: var(--border);
+  color: var(--plum);
+}
+.grove .quiet {
+  color: var(--plum);
+}
+.grove .danger {
+  background: var(--error);
+  color: white;
+}
+.grove .danger:hover:not(:disabled) {
+  background: var(--urgent);
+}
+.grove :disabled.action {
+  border-color: var(--disabled);
+  background: var(--disabled);
+  color: var(--muted);
+}
+.grove .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-sm);
+  margin-top: 8px;
+}
+.grove .choices button {
+  border-radius: var(--round-pill);
+}
+.grove .field {
+  display: grid;
+  gap: var(--gap-xs);
+}
+.grove .field label,
+.grove b,
+.grove strong {
+  font-weight: 650;
+}
+.grove input {
+  width: 100%;
+  font-weight: 400;
+  font-size: 16px;
+  border-color: var(--border);
+}
+.grove input[aria-invalid="true"] {
+  border: 2px solid var(--error);
+}
+.grove input[aria-invalid="true"] + small {
+  color: var(--error);
+}
+.grove small {
+  font-size: var(--size-caption);
+  color: var(--muted);
+}
+.grove .toggle {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: var(--size-body);
+  padding: 0;
+}
+.grove .toggle span {
+  display: flex;
+  align-items: center;
+  background: var(--muted);
+  width: 48px;
+  height: 28px;
+  border-radius: 20px;
+  padding: 4px;
+  flex: none;
+}
+.grove .toggle span:after {
+  content: "";
+  background: white;
+  height: 20px;
+  width: 20px;
+  border-radius: 100%;
+}
+.grove .toggle[aria-checked="true"] span {
+  background: var(--plum);
+  justify-content: flex-end;
+}
+.grove .notice {
+  padding: var(--gap-lg);
+  display: flex;
+  gap: var(--gap-md);
+  border-radius: var(--round-input);
+  font-size: var(--size-label);
+  margin-top: var(--gap-lg);
+}
+.grove svg {
+  flex: none;
+}
+.grove .spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+}
+
+.grove dialog {
+  color: var(--ink);
+  border: none;
+  border-radius: 20px;
+  padding: 28px;
+  width: min(90vw, 420px);
+}
+.grove dialog::backdrop {
+  background: #202d3475;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grove button {
+    transition:
+      background 0.16s,
+      transform 0.14s;
+  }
+  .grove .spinner {
+    animation: grove-spin 1s linear infinite;
+  }
+  @keyframes grove-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+.grove .wordmark svg {
+  color: var(--terracotta);
+}

@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Pendoya",
+    "slug": "duke",
+    "scheme": "duke",
+    "plugins": ["expo-router"],
+    "platforms": ["ios", "android", "web"]
+  }
+}

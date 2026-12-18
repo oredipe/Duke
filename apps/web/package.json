@@ -1,0 +1,16 @@
+{
+  "name": "@duke/web",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@duke/domain": "*",
+    "next": "16.5.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "@duke/design": "*"
+  }
+}
