@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isStaging } from "./staging.mjs";
+import { isMobileDemo, isStaging } from "./staging.mjs";
 const staging = {
   VERCEL: "1",
   VERCEL_ENV: "preview",
@@ -22,4 +22,13 @@ it.each([
       Object.keys(overrides).length ? { ...staging, ...overrides } : {},
     ),
   ).toBe(false);
+});
+
+it("isolates the mobile demo from staging, forks and production", () => {
+  const demo = { ...staging, VERCEL_GIT_COMMIT_REF: "codex/mobile-demo" };
+  expect(isMobileDemo(demo)).toBe(true);
+  expect(isStaging(demo)).toBe(false);
+  expect(isMobileDemo(staging)).toBe(false);
+  expect(isMobileDemo({ ...demo, VERCEL_ENV: "production" })).toBe(false);
+  expect(isMobileDemo({ ...demo, VERCEL_GIT_REPO_OWNER: "other" })).toBe(false);
 });

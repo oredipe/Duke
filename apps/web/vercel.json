@@ -1,0 +1,18 @@
+{
+  "framework": null,
+  "buildCommand": "node build-mobile.mjs",
+  "outputDirectory": "public/pendoya-preview",
+  "rewrites": [
+    { "source": "/consumer", "destination": "/index.html" },
+    { "source": "/account", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
+  ]
+}
