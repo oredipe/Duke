@@ -1,0 +1,30 @@
+.accountAccess .identityCard h1 {
+  margin-bottom: 22px;
+}
+.accountAccess button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.accountAccess .agreement {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+}
+.accountAccess .agreement input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--plum);
+}
+main:has(.accountWorkspace) {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+.accountWorkspace {
+  min-height: 100dvh;
+}
+.accountWorkspace section {
+  padding: 5vw;
+}

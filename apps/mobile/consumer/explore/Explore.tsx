@@ -6,7 +6,7 @@ import { SearchField, Action, Copy, pictures, s } from "../Kit";
 import type { Post } from "../model";
 import { topics, defaults } from "./discover";
 
-function Tile({
+export function Tile({
   post,
   author,
   open,

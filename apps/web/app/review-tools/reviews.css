@@ -1,0 +1,239 @@
+.rv {
+  padding: 12px 0 64px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.grove .rv h1 {
+  font-size: clamp(30px, 4vw, 44px);
+  color: var(--plum);
+}
+.grove .rv h2 {
+  font-size: 21px;
+}
+.rv nav,
+.rvFilters,
+.rvForm > div,
+.rvPhotos,
+.rvScores {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rv nav button {
+  padding: 0;
+  color: var(--plum);
+}
+.rv small,
+.rv nav,
+.rvStats span,
+.rvList span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.rv small {
+  display: block;
+}
+.rvStats,
+.rvGrid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 10px 0;
+}
+.rvStats > div,
+.rvList,
+.rvDetail,
+.rvEmpty {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  min-width: 0;
+}
+.rvStats strong {
+  display: block;
+  font-size: 26px;
+  color: var(--plum);
+}
+.rvStats > div:last-child {
+  background: var(--blush);
+}
+.rvFilters input,
+.rvFilters select,
+.rv textarea {
+  border: 1px solid var(--line);
+  background: white;
+  padding: 10px 14px;
+  font: inherit;
+  border-radius: 14px;
+  min-height: 48px;
+  color: var(--ink);
+  min-width: 0;
+}
+.rvFilters input {
+  flex: 1 1 175px;
+}
+.grove .rvFilters select {
+  padding-right: 36px;
+  appearance: none;
+  background: white
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23593a62' stroke-width='1.7'/%3E%3C/svg%3E")
+    no-repeat right 13px center;
+}
+.rvGrid {
+  grid-template-columns: minmax(270px, 2fr) minmax(0, 3fr);
+  align-items: start;
+}
+.rvList {
+  padding: 0;
+  overflow: hidden;
+}
+.rvList > div {
+  max-height: 630px;
+  overflow: auto;
+  padding: 5px;
+}
+.rvList h2 {
+  padding: 18px 20px;
+}
+.grove .rvList button {
+  display: grid;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  gap: 6px;
+  padding: 16px;
+  text-align: left;
+  justify-content: stretch;
+  border-radius: 10px;
+}
+.rvList button[aria-current] {
+  background: var(--ivory);
+  box-shadow: inset 4px 0 var(--terracotta);
+}
+.rvList button span:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.rvList strong {
+  white-space: nowrap;
+  color: var(--terracotta);
+}
+.rvList button span:last-child {
+  color: var(--plum);
+  font-weight: 650;
+}
+.rvDetail,
+.rvForm {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rvDetail p {
+  font-size: 16px;
+  white-space: pre-wrap;
+}
+.rvNote,
+.rv [role="status"]:not(:empty) {
+  background: var(--lilac);
+  border-radius: 14px;
+  padding: 16px;
+}
+.rvStars {
+  color: var(--terracotta);
+  font-size: 22px;
+  letter-spacing: 2px;
+}
+.rvPhotos button {
+  padding: 0;
+  overflow: hidden;
+}
+.rvPhotos img {
+  border-radius: 12px;
+  object-fit: cover;
+  max-width: 100%;
+  height: auto;
+}
+.rvForm {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.rvForm label {
+  font-weight: 650;
+}
+.rvForm textarea {
+  width: 100%;
+  resize: vertical;
+  font-weight: 400;
+  margin-top: 8px;
+}
+.rvEmpty {
+  text-align: center;
+}
+.rvEmpty button {
+  margin-top: 14px;
+}
+@media (max-width: 1050px) {
+  .merchant .merNav,
+  .ad .adBar .adWrap {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 12px;
+  }
+  .merchant .merNav nav,
+  .ad .adBar nav {
+    order: 3;
+    width: 100%;
+    gap: 4px;
+  }
+  .merchant .merNav nav button,
+  .ad .adBar nav button {
+    flex: 1;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 740px) {
+  .rvGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rvList > div {
+    max-height: 230px;
+  }
+  .rvStats {
+    gap: 6px;
+  }
+  .rvStats > div {
+    padding: 10px;
+    border-radius: 14px;
+  }
+  .rvStats span {
+    display: block;
+    font-size: 12px;
+    min-height: 36px;
+  }
+  .rvStats strong {
+    font-size: 18px;
+  }
+  .grove .rvFilters select {
+    flex: 1 1 120px;
+  }
+}
+@media (max-width: 480px) {
+  .ad .adBar nav button svg,
+  .merchant .merNav nav button svg,
+  .merNav nav button span {
+    display: none;
+  }
+  .merchant .merNav nav button,
+  .ad .adBar nav button {
+    font-size: 13px;
+  }
+}

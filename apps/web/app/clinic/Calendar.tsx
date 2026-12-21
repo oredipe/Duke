@@ -1,7 +1,8 @@
 "use client";
+import { Sidebar } from "../../ui/Sidebar";
 import { useState, useRef, type FormEvent } from "react";
 import Image from "next/image";
-import { Logo, Button, Icon, theme } from "../../ui/Grove";
+import { Button, Icon, theme } from "../../ui/Grove";
 import {
   visits,
   vets,
@@ -335,18 +336,25 @@ export default function Calendar() {
   }
   return (
     <div className="grove cc" style={theme}>
-      <div className="ccBar">
-        <div className="ccWidth ccBetween">
-          <Logo />
-          <div className="ccIdentity">
-            <Icon name="clinic" />
-            <div>
-              {clinic}
-              <small>Lekki, Lagos</small>
-            </div>
+      <Sidebar title="Clinic management">
+        <nav aria-label="Clinic management">
+          <button aria-pressed={!agenda} onClick={() => show(false)}>
+            <Icon name="calendar" />
+            Day
+          </button>
+          <button aria-pressed={agenda} onClick={() => show(true)}>
+            <Icon name="records" />
+            Agenda
+          </button>
+        </nav>
+        <div className="ccIdentity">
+          <Icon name="clinic" />
+          <div>
+            {clinic}
+            <small>Lekki, Lagos</small>
           </div>
         </div>
-      </div>
+      </Sidebar>
       <div className="ccWidth">
         <div className="ccTools ccBetween">
           <small>Clinic preview · Fictional data · 18–24 Dec 2026</small>
@@ -382,14 +390,6 @@ export default function Calendar() {
           <div>
             <h1>Appointment calendar</h1>
             <p>December 2026 · West Africa Time</p>
-          </div>
-          <div className="ccSwitch">
-            <button aria-pressed={!agenda} onClick={() => show(false)}>
-              Day
-            </button>
-            <button aria-pressed={agenda} onClick={() => show(true)}>
-              Agenda
-            </button>
           </div>
         </div>
         <div className="ccDays" role="group" aria-label="Preview week">

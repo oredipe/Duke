@@ -216,7 +216,10 @@ function Gallery() {
                   alignItems: "center",
                 }}
                 onPress={() =>
-                  Alert.alert("Create post", "Post composer preview on Home")
+                  Alert.alert(
+                    "Create post",
+                    "Post composer preview in Community",
+                  )
                 }
               >
                 <Icon name="plus" width={26} />

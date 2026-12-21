@@ -1,8 +1,28 @@
+import { deliveryUpdates } from "./marketplace/tracking";
+import { HomeOrders } from "./marketplace/Orders";
+import { ReviewDesk, DemoRoles } from "./marketplace/ReviewDesk";
+import { invitations } from "./marketplace/feedback";
+import { Filters } from "./clinics/Filters";
+import { defaults as clinicDefaults } from "./clinics/model";
+import { Dashboard } from "./HomeDashboard";
+import { examples, type Reminder } from "./dashboard";
+import { SocialProfile } from "./SocialProfile";
+import {
+  sampleProfile as account,
+  newProfile,
+  inSampleAlbum,
+  pastPosts,
+} from "./social";
+import { Drawer, type Destination, type Mode } from "./Drawer";
+import { DetailsForm, Records, Verification } from "./AccountViews";
+import { detailsError, type Details, type Grant } from "./identity";
 import { Clinics, CareHeader, useClinics } from "./clinics/Clinics";
 import { Explore } from "./explore/Explore";
 import { discover, discoveries, defaults } from "./explore/discover";
+import { Delivery } from "./marketplace/Delivery";
 import { useMarket } from "./marketplace/useMarket";
 import { Catalogue } from "./marketplace/Catalogue";
+import { CheckoutSteps } from "./marketplace/Payment";
 import { Checkout, CheckoutBar } from "./marketplace/Checkout";
 import { CartButton, ShopHeader } from "./marketplace/ShopKit";
 import { useEffect, useState, useRef } from "react";
@@ -52,20 +72,34 @@ import {
   publish,
   type Option,
   type Photo,
-  type Draft,
   type Pet,
   type Post,
 } from "./model";
 
+import { dayLabel } from "./clinics/model";
+import { Bell, Inbox, Drafts } from "./Inbox";
+import {
+  activity,
+  comment as sampleComment,
+  examples as sampleDrafts,
+  putDraft,
+  untag,
+  type SavedDraft,
+} from "./activity";
 const samplePosts = [...initialPosts, ...discoveries];
 const scenes = [
   "Welcome",
   "Home",
+  "Community",
+  "Pet lover",
   "Account",
   "Scan",
   "Store",
   "Explore",
   "Clinics",
+  "Profile",
+  "Notifications",
+  "Drafts",
 ] as const;
 type Scene = (typeof scenes)[number];
 export default function Preview() {
@@ -78,18 +112,38 @@ export default function Preview() {
     wide = width >= 740,
     framed = width >= 550;
   const { preview } = useLocalSearchParams<{ preview?: string }>();
+  const demo =
+    preview === "market-reviews" ||
+    preview === "pet-store" ||
+    preview === "product-reviews"
+      ? preview
+      : "";
   const [session, restart] = useState<{ id: number; scene: Scene }>({
     id: 0,
     scene:
-      preview === "clinics"
-        ? "Clinics"
-        : preview === "explore"
-          ? "Explore"
-          : preview === "store"
-            ? "Store"
-            : preview === "scan"
-              ? "Scan"
-              : "Welcome",
+      preview === "notifications"
+        ? "Notifications"
+        : preview === "drafts"
+          ? "Drafts"
+          : preview === "home" || preview === "orders"
+            ? "Home"
+            : preview === "community"
+              ? "Community"
+              : preview === "lover"
+                ? "Pet lover"
+                : preview === "profile"
+                  ? "Profile"
+                  : preview === "account"
+                    ? "Account"
+                    : preview === "clinics" || preview === "reviews"
+                      ? "Clinics"
+                      : preview === "explore"
+                        ? "Explore"
+                        : preview === "store" || preview === "tracking" || demo
+                          ? "Store"
+                          : preview === "scan"
+                            ? "Scan"
+                            : "Welcome",
   });
   const [systemReduce, reduce] = useState(true);
   useEffect(() => {
@@ -123,7 +177,7 @@ export default function Preview() {
           <Logo />
           <View style={s.stack}>
             <Text style={[ui.label, { letterSpacing: 2, color: c.muted }]}>
-              D0.2 / MOBILE
+              M1.1 / MOBILE
             </Text>
             <Title>Try Pendoya</Title>
             <Copy>Start from the beginning or jump into a sample account.</Copy>
@@ -142,17 +196,22 @@ export default function Preview() {
                 },
               ]}
             >
-              <Text style={s.small}>0{i + 1}</Text>
+              <Text style={s.small}>{String(i + 1).padStart(2, "0")}</Text>
               <Text style={[ui.body, s.fill]}>
                 {
                   [
                     "Onboarding",
-                    "Home feed",
-                    "Profile & settings",
+                    "Home dashboard",
+                    "Community feed",
+                    "Without pets",
+                    "Profile drawer",
                     "Pet scan",
                     "Marketplace",
                     "Explore",
                     "Clinics",
+                    "My profile",
+                    "Notifications",
+                    "Drafts",
                   ][i]
                 }
               </Text>
@@ -185,6 +244,12 @@ export default function Preview() {
         <Session
           key={session.id}
           scene={session.scene}
+          demo={session.id === 0 ? demo : ""}
+          tracking={session.id === 0 && preview === "tracking"}
+          showOrders={
+            session.id === 0 && (preview === "orders" || preview === "tracking")
+          }
+          showReviews={session.id === 0 && preview === "reviews"}
           launch={launch}
           compact={!wide}
           systemReduce={systemReduce}
@@ -196,11 +261,20 @@ export default function Preview() {
 type Page =
   | "Feed"
   | "Screening"
-  | "Account"
+  | "My pets"
+  | "Health records"
+  | "Transactions"
+  | "Help & support"
+  | "Workspaces"
+  | "Delete account"
+  | "Archive pet"
   | "Edit profile"
   | "Saved posts"
+  | "Address book"
   | "Settings"
   | "Pet"
+  | "Visitor view"
+  | "Public post"
   | "Profile"
   | "Public pet"
   | "Post"
@@ -208,19 +282,23 @@ type Page =
   | "Report"
   | "Delete post"
   | "Notifications"
+  | "Drafts"
   | "Block account";
-const account = {
-  name: "Lola A.",
-  bio: "Long walks with Milo.",
-  photo: "garden" as Photo,
-};
 function Session({
+  tracking,
+  showOrders,
+  demo,
+  showReviews,
   scene,
   launch,
   compact,
   systemReduce,
 }: {
   scene: Scene;
+  tracking: boolean;
+  showOrders: boolean;
+  demo: string;
+  showReviews: boolean;
   launch: (v: Scene) => void;
   compact: boolean;
   systemReduce: boolean;
@@ -228,15 +306,57 @@ function Session({
   const narrow = useWindowDimensions().width < 350;
   const [entry, enter] = useState<Entry>("Splash"),
     [signed, sign] = useState(scene !== "Welcome"),
-    [tab, select] = useState(
-      scene === "Clinics"
-        ? 3
-        : scene === "Store"
-          ? 2
-          : scene === "Scan"
-            ? 1
-            : 0,
+    [tab, select] = useState<(typeof navigation)[number][1]>(
+      scene === "Community" || scene === "Drafts" || scene === "Explore"
+        ? "Community"
+        : scene === "Scan" || scene === "Store" || scene === "Clinics"
+          ? scene
+          : "Home",
     );
+  const seeded = scene !== "Welcome" && scene !== "Pet lover";
+  const [current, setCurrent] = useState(1),
+    [reminders, setReminders] = useState<Reminder[]>(seeded ? examples : []);
+  const [locked, lock] = useState(false);
+  const [drawer, showDrawer] = useState(scene === "Account"),
+    [appearance, setAppearance] = useState<Mode>("System default");
+  const [archived, archive] = useState<Pet[]>([]),
+    [info, setInfo] = useState<Record<number, Details>>({
+      1: {
+        Sex: "Male",
+        Birthday: "2023-04-15",
+        Allergies: "Chicken",
+        Vaccinations: "Rabies · 12 May 2026",
+        Weight: "12",
+        unit: "kg",
+      },
+      2: { Weight: "4.2", unit: "kg", Sex: "Female", Birthday: "2024-05-06" },
+    }),
+    [form, fill] = useState<Details>({}),
+    [grants, grant] = useState<Record<number, Grant | undefined>>({});
+  const nextPet = useRef(3);
+  function navigate(to: Destination) {
+    showDrawer(false);
+    switch (to) {
+      case "My profile":
+        return visit("me");
+      case "My orders":
+      case "Wishlist":
+        stack(["Feed"]);
+        select("Store");
+        market.go({ page: to });
+        return;
+      case "My appointments":
+        return clinics(true);
+      case "Scan history":
+        return startScan("Scan history");
+      case "Log out":
+        return launch("Welcome");
+      case "Appearance":
+        return;
+      default:
+        open(to);
+    }
+  }
   const [reports, setReports] = useState<Report[]>([]);
   const [scanStart, setScanStart] = useState<Start>("Select pet");
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -245,33 +365,60 @@ function Session({
     open("Screening");
   }
   const [pages, stack] = useState<Page[]>(
-      scene === "Account" ? ["Feed", "Account"] : ["Feed"],
+      scene === "Profile" || scene === "Notifications" || scene === "Drafts"
+        ? ["Feed", scene]
+        : ["Feed"],
     ),
     page = pages.at(-1)!;
-  const market = useMarket(() =>
-    scroll.current?.scrollTo({ y: 0, animated: false }),
+  const market = useMarket(
+    () => scroll.current?.scrollTo({ y: 0, animated: false }),
+    demo,
+    showOrders,
+    tracking,
   );
-  const care = useClinics(scene !== "Welcome", () =>
-    scroll.current?.scrollTo({ y: 0, animated: false }),
+  const care = useClinics(
+    seeded,
+    () => scroll.current?.scrollTo({ y: 0, animated: false }),
+    showReviews,
   );
   const carePage =
-    signed && tab === 3 && page === "Feed" && care.page !== "Clinics";
+    signed && tab === "Clinics" && page === "Feed" && care.page !== "Clinics";
   function clinics(appointments = false) {
     stack(["Feed"]);
-    select(3);
+    select("Clinics");
     care.go(appointments ? "My appointments" : "Clinics");
   }
-  const store = signed && tab === 2 && page === "Feed";
+  const store = signed && tab === "Store" && page === "Feed";
   const shopPage = store && market.route.page !== "Store";
   useEffect(() => {
     if (!market.notice) return;
     const t = setTimeout(() => market.tell(""), 4000);
     return () => clearTimeout(t);
   }, [market.notice, market.tell]);
-  const [pets, setPets] = useState<Pet[]>([milo]),
+  const [pets, setPets] = useState<Pet[]>(
+      seeded
+        ? [
+            { ...milo, breed: "Border Collie" },
+            {
+              ...emptyPet(),
+              name: "Nala",
+              species: "Cat",
+              breed: "Tabby",
+              photo: "sofa",
+              id: 2,
+            },
+          ]
+        : [],
+    ),
     [pet, setPet] = useState<Pet>(emptyPet()),
     [first, setFirst] = useState(false);
-  const [user, setUser] = useState(account),
+  const activePet = pets.find((p) => p.id === current) ?? pets[0];
+  const orderedPets = activePet
+    ? [activePet, ...pets.filter((p) => p.id !== activePet.id)]
+    : [];
+  const [user, setUser] = useState(
+      scene === "Pet lover" ? newProfile("Lola Ade") : account,
+    ),
     [profile, edit] = useState(account),
     [settings, configure] = useState({
       Notifications: true,
@@ -280,12 +427,22 @@ function Session({
       "Accessibility · Reduce motion": false,
     });
   const reduce = systemReduce || settings["Accessibility · Reduce motion"];
-  const [posts, update] = useState<Post[]>(() => [...samplePosts]),
+  const [posts, update] = useState<Post[]>(() => [
+      ...samplePosts,
+      ...(scene === "Pet lover"
+        ? []
+        : pastPosts.map((p) =>
+            p.id === 502
+              ? { ...p, comments: ["Teni James · " + sampleComment] }
+              : p,
+          )),
+    ]),
     [blocked, block] = useState<string[]>([]),
     [following, follow] = useState<string[]>([]),
     [mode, filter] = useState(scene === "Explore" ? "Explore" : "For You"),
     [filters, setFilters] = useState(defaults);
-  const exploring = page === "Feed" && tab === 0 && mode === "Explore";
+  const exploring =
+    page === "Feed" && tab === "Community" && mode === "Explore";
   const gridOffset = useRef(0);
   const restoreGrid = useRef(false);
   useEffect(() => {
@@ -300,7 +457,11 @@ function Session({
   const [author, view] = useState("me"),
     [id, focus] = useState(0),
     [comment, reply] = useState(""),
-    [draft, save] = useState<Draft>(),
+    [drafts, save] = useState<SavedDraft[]>(
+      scene === "Drafts" ? sampleDrafts : [],
+    ),
+    [draftId, chooseDraft] = useState<number>(),
+    [read, mark] = useState<string[]>([]),
     [editing, modify] = useState<Post>(),
     [notice, tell] = useState("");
   const [menu, setMenu] = useState<number>();
@@ -317,7 +478,7 @@ function Session({
       Platform.OS === "web" ? { "#": undefined } : { post: undefined },
     );
     sign(true);
-    select(0);
+    select("Community");
     focus(Number(target));
     setMenu(undefined);
     tell("");
@@ -342,19 +503,24 @@ function Session({
     stack(pages.slice(0, -1));
     setFirst(false);
   }
-  function home(message = "") {
+  function community(message = "") {
     restoreGrid.current = false;
     stack(["Feed"]);
     filter("For You");
-    select(0);
+    select("Community");
     tell(message);
     setFirst(false);
   }
   function addPet(p = emptyPet()) {
     setPet(p);
+    fill(info[p.id] ?? {});
     open("Pet");
   }
   function create() {
+    compose();
+  }
+  function compose(id?: number) {
+    chooseDraft(id);
     modify(undefined);
     open("Create");
   }
@@ -370,6 +536,24 @@ function Session({
     selectedPost = all.find((p) => p.id === menu),
     post = all.find((p) => p.id === id),
     shown = publicPet(pets, pet.id);
+  const appointment = care.visits.find(
+    (v) =>
+      v.id === 2 &&
+      v.status === "Confirmed" &&
+      v.date === dayLabel(1) &&
+      v.time === "09:00",
+  );
+  const items = [
+    ...deliveryUpdates(market.orders, read),
+    ...invitations(market.orders, read),
+    ...(seeded ? activity(all, blocked, !!appointment, read) : []),
+  ];
+  const bell = (
+    <Bell
+      count={items.filter((i) => i.unread).length}
+      open={() => open("Notifications")}
+    />
+  );
   function change(p: Post) {
     update(posts.map((x) => (x.id === p.id ? p : x)));
   }
@@ -386,7 +570,7 @@ function Session({
       case "Not interested":
         change({ ...p, hidden: true });
         setUndo(p.id);
-        if (page !== "Feed") home("Post hidden from feeds.");
+        if (page !== "Feed") community("Post hidden from feeds.");
         else tell("Post hidden from feeds.");
         break;
       case "Unfollow":
@@ -432,6 +616,8 @@ function Session({
   }
   function card(p: Post) {
     const tag = publicPet(pets, p.pet);
+    const shared = p.repostedBy ?? [],
+      reposted = shared.includes("me");
     return (
       <View
         key={p.id}
@@ -481,6 +667,34 @@ function Session({
           >
             <Text style={ui.label}>{p.likes + Number(!!p.liked)}</Text>
           </Action>
+          {p.author !== "me" && (
+            <Action
+              label={reposted ? "Undo repost" : "Repost"}
+              selected={reposted}
+              onPress={() => {
+                change({
+                  ...p,
+                  repostedBy: reposted
+                    ? shared.filter((x) => x !== "me")
+                    : [...shared, "me"],
+                });
+                tell(
+                  reposted ? "Repost removed." : "Reposted to your profile.",
+                );
+              }}
+            >
+              <Icon
+                name="reset"
+                color={reposted ? c.terracotta : c.plum}
+                width={20}
+              />
+              <Text
+                style={[ui.label, { color: reposted ? c.terracotta : c.plum }]}
+              >
+                {reposted ? "Reposted" : "Repost"}
+              </Text>
+            </Action>
+          )}
           {page !== "Post" && (
             <Action
               label="Comments"
@@ -499,27 +713,98 @@ function Session({
     );
   }
   function feed() {
-    if (tab === 2)
-      return ["Store", "Product", "Merchant", "Search", "Wishlist"].includes(
-        market.route.page,
-      ) ? (
-        <Catalogue m={market} pet={pets[0]} />
+    if (tab === "Home")
+      return (
+        <Dashboard
+          orders={
+            <HomeOrders
+              orders={market.orders}
+              all={() => {
+                market.setOrderTab("Ongoing");
+                navigate("My orders");
+              }}
+              open={(id) => {
+                select("Store");
+                market.openOrder(id);
+              }}
+            />
+          }
+          name={user.name}
+          pets={pets}
+          selected={activePet}
+          setPet={setCurrent}
+          info={info}
+          edit={addPet}
+          reduce={reduce}
+          visits={care.visits}
+          visit={(v) => {
+            care.set(v);
+            care.go("Appointment");
+            select("Clinics");
+          }}
+          appointments={() => clinics(true)}
+          clinics={() => {
+            care.search("");
+            care.apply(clinicDefaults);
+            clinics();
+          }}
+          records={() => open("Health records")}
+          scan={() => startScan("Select pet")}
+          shop={(id) => {
+            market.choose("All");
+            market.filter("All");
+            market.search("");
+            if (id === undefined) market.home();
+            else market.go({ page: "Product", id });
+            select("Store");
+          }}
+          changed={market.changed}
+          community={() => community()}
+          posts={all}
+          post={(id) => {
+            focus(id);
+            reply("");
+            open("Post");
+          }}
+          manage={() => open("My pets")}
+          reminders={reminders}
+          save={setReminders}
+        />
+      );
+
+    if (tab === "Store")
+      return [
+        "Store",
+        "Product",
+        "Merchant",
+        "Search",
+        "Wishlist",
+        "All reviews",
+      ].includes(market.route.page) ? (
+        <Catalogue m={market} pet={activePet} />
       ) : (
         <Checkout m={market} />
       );
-    if (tab === 1) return <ScanHome start={startScan} count={reports.length} />;
-    if (tab === 3)
+    if (tab === "Scan")
+      return <ScanHome start={startScan} count={reports.length} />;
+    if (tab === "Clinics")
       return (
         <Clinics
           care={care}
-          pets={pets}
+          pets={orderedPets}
           addPet={() => addPet()}
           emergency={() => startScan("Emergency")}
         />
       );
     const visible =
       mode === "Explore"
-        ? discover(posts, blocked, following, filters, user.name)
+        ? discover(
+            posts.filter((p) => !inSampleAlbum(p)),
+            blocked,
+            following,
+            filters,
+            user.name,
+          )
         : eligible(
             posts.filter(
               (p) => !p.hidden && (mode === "Following" || !p.featured),
@@ -565,11 +850,11 @@ function Session({
           />
         ) : (
           <>
-            {draft && (
+            {drafts.length > 0 && (
               <Action
-                label="Resume private draft"
-                onPress={create}
-                style={{ backgroundColor: c.warningBg }}
+                label={"Drafts (" + drafts.length + ")"}
+                onPress={() => open("Drafts")}
+                style={{ backgroundColor: c.lilac }}
               />
             )}
             {visible.length ? (
@@ -606,7 +891,7 @@ function Session({
           <ScanFlow
             start={scanStart}
             findClinic={() => clinics()}
-            pets={pets}
+            pets={orderedPets}
             addPet={() => {
               setScanStart("Select pet");
               addPet();
@@ -620,20 +905,35 @@ function Session({
             reduce={reduce}
           />
         );
+      case "Drafts":
+        return (
+          <Drafts
+            list={drafts}
+            resume={compose}
+            create={create}
+            remove={(id) => save(drafts.filter((x) => x.id !== id))}
+          />
+        );
       case "Create":
         return (
           <Composer
             initial={
               editing
                 ? { text: editing.text, pet: editing.pet, media: editing.media }
-                : (draft ?? blank())
+                : (drafts.find((x) => x.id === draftId)?.content ?? blank())
             }
             editing={!!editing}
+            count={drafts.length}
+            browse={
+              draftId === undefined
+                ? () => stack([...pages.slice(0, -1), "Drafts"])
+                : undefined
+            }
             pets={pets}
             cancel={back}
             save={(d) => {
-              save(d);
-              home("Draft saved for this session.");
+              save(putDraft(drafts, draftId ?? Date.now(), d));
+              community("Draft saved for this session.");
             }}
             finish={(d) => {
               const next = publish(
@@ -649,8 +949,8 @@ function Session({
                 return;
               }
               update(next);
-              if (!editing) save(undefined);
-              home(editing ? "Changes saved." : "Post published.");
+              if (!editing) save(drafts.filter((x) => x.id !== draftId));
+              community(editing ? "Changes saved." : "Post published.");
             }}
           />
         );
@@ -665,7 +965,7 @@ function Session({
               Open the three dots on a post and choose Save post to keep it here
               during this session.
             </Copy>
-            <Button label="Browse posts" onPress={() => home()} />
+            <Button label="Browse posts" onPress={() => community()} />
           </View>
         );
       }
@@ -675,7 +975,7 @@ function Session({
             <View style={s.pad}>
               <Title>Post unavailable</Title>
               <Copy>This post isn’t available in this preview session.</Copy>
-              <Button label="Return home" onPress={() => home()} />
+              <Button label="Return to community" onPress={() => community()} />
             </View>
           );
         return (
@@ -712,7 +1012,7 @@ function Session({
                 label="Confirm deletion"
                 onPress={() => {
                   update(posts.filter((p) => p.id !== id));
-                  home("Post deleted.");
+                  community("Post deleted.");
                 }}
               />
             </View>
@@ -734,7 +1034,7 @@ function Session({
                 key={reason}
                 secondary
                 label={reason}
-                onPress={() => home("Sample report recorded · " + reason)}
+                onPress={() => community("Sample report recorded · " + reason)}
               />
             ))}
           </View>
@@ -749,7 +1049,7 @@ function Session({
                 onPress={() => {
                   block([...blocked, author]);
                   follow(following.filter((a) => a !== author));
-                  home("Account blocked.");
+                  community("Account blocked.");
                 }}
               />
             </View>
@@ -757,114 +1057,248 @@ function Session({
         );
       case "Notifications":
         return (
-          <View style={s.pad}>
-            <Title>You’re all caught up.</Title>
-            <Button
-              label="Manage notifications"
-              onPress={() => open("Settings")}
-            />
-          </View>
+          <Inbox
+            items={items}
+            portrait={portrait}
+            mark={() => mark(items.map((x) => x.id))}
+            open={(item) => {
+              if (item.unread) mark([...read, item.id]);
+              if (item.order) {
+                if (item.group !== undefined)
+                  market.openOrder(item.order, item.group);
+                else market.go({ page: "Order details", id: item.order });
+                select("Store");
+                stack(["Feed"]);
+              } else if (item.post) {
+                focus(item.post);
+                reply("");
+                open("Post");
+              } else if (item.actor) visit(item.actor);
+              else if (appointment) {
+                care.set(appointment);
+                care.go("Appointment");
+                select("Clinics");
+                stack(["Feed"]);
+              }
+            }}
+          />
         );
-      case "Profile":
+      case "Public post":
+        return post ? (
+          <View style={s.pad}>
+            <Avatar name={name(post.author)} photo={portrait(post.author)} />
+            <Text style={ui.heading}>{name(post.author)}</Text>
+            <Carousel media={post.media} />
+            <Copy>{post.text}</Copy>
+            <Copy small>{post.likes + Number(!!post.liked)} likes</Copy>
+          </View>
+        ) : (
+          <Copy>Post unavailable.</Copy>
+        );
+      case "Visitor view":
+      case "Profile": {
+        const mine = author === "me",
+          visitor = page === "Visitor view";
+        const person = mine
+          ? user
+          : {
+              ...newProfile(author),
+              photo: portrait(author),
+              username: author.toLowerCase().replace(/[^a-z0-9]/g, ""),
+              about: all.find((p) => p.author === author)?.topic ?? "",
+              followers: 218 + Number(following.includes(author)),
+            };
+        return (
+          <SocialProfile
+            person={person}
+            author={author}
+            all={all}
+            following={mine ? following.length : 32}
+            pets={mine ? pets : []}
+            edit={() => {
+              edit(user);
+              open("Edit profile");
+            }}
+            preview={() => (visitor ? back() : open("Visitor view"))}
+            follow={followButton(author)}
+            showPet={(p) => {
+              setPet(p);
+              open("Public pet");
+            }}
+            showPost={(p) => {
+              focus(p.id);
+              reply("");
+              open(visitor ? "Public post" : "Post");
+            }}
+            visitor={visitor}
+          />
+        );
+      }
       case "Public pet": {
-        const isPet = page === "Public pet",
-          label = isPet ? shown?.name : name(author);
-        if (!label)
+        if (!shown)
           return (
             <View style={s.pad}>
               <Copy>Profile unavailable.</Copy>
             </View>
           );
-        const list = all.filter((p) =>
-          isPet ? p.pet === shown?.id : p.author === author,
-        );
+        const list = all.filter((p) => p.pet === shown.id);
         return (
           <>
             <View style={s.pad}>
-              <Avatar
-                name={label}
-                size={90}
-                photo={isPet ? shown?.photo : portrait(author)}
-              />
-              <Title>{label}</Title>
-              {isPet ? (
-                <Copy>
-                  {[shown?.species, shown?.breed].filter(Boolean).join(" · ")}
-                </Copy>
-              ) : author === "me" ? (
-                <>
-                  <Copy>{user.bio}</Copy>
-                  {pets
-                    .filter((p) => p.visible)
-                    .map((p) => (
-                      <Action
-                        key={p.id}
-                        label={p.name}
-                        onPress={() => {
-                          setPet(p);
-                          open("Public pet");
-                        }}
-                      />
-                    ))}
-                </>
-              ) : (
-                followButton(author)
-              )}
-              <Text style={ui.heading}>{isPet ? "Tagged posts" : "Posts"}</Text>
+              <Avatar name={shown.name} size={90} photo={shown.photo} />
+              <Title>{shown.name}</Title>
+              <Copy>
+                {[shown.species, shown.breed].filter(Boolean).join(" · ")}
+              </Copy>
+              <Text style={ui.heading}>Tagged posts</Text>
               {!list.length && <Copy small>No posts yet.</Copy>}
             </View>
-            {list.map(card)}
+            {list.map((p) =>
+              pages.includes("Visitor view") ? (
+                <Action
+                  key={p.id}
+                  label={p.text || "View post"}
+                  onPress={() => {
+                    focus(p.id);
+                    open("Public post");
+                  }}
+                />
+              ) : (
+                card(p)
+              ),
+            )}
           </>
         );
       }
-      case "Account":
+      case "Workspaces":
+      case "Delete account":
+        return (
+          <Verification
+            deletion={page === "Delete account"}
+            lock={() => lock(true)}
+            done={() => launch("Welcome")}
+            back={back}
+          />
+        );
+      case "Transactions":
         return (
           <View style={s.pad}>
-            <View style={s.row}>
-              <Avatar name={user.name} photo={user.photo} size={72} />
-              <View style={s.fill}>
-                <Text style={ui.heading}>{user.name}</Text>
-                <Copy small>{user.bio}</Copy>
-              </View>
+            {market.orders.length === 0 ? (
+              <>
+                <Title>No transactions yet</Title>
+                <Copy>Confirmed sample purchases will appear here.</Copy>
+                <Button
+                  label="Visit store"
+                  onPress={() => {
+                    stack(["Feed"]);
+                    select("Store");
+                    market.go({ page: "Store" });
+                  }}
+                />
+              </>
+            ) : (
+              market.orders.map((o) => (
+                <View key={o.id} style={ui.card}>
+                  <Copy>
+                    Order #{o.id} · Paid · {o.method} · ₦
+                    {o.total.toLocaleString("en-NG")}
+                  </Copy>
+                  <Action
+                    label="My orders"
+                    onPress={() => navigate("My orders")}
+                  />
+                </View>
+              ))
+            )}
+          </View>
+        );
+      case "Help & support":
+        return (
+          <View style={s.pad}>
+            <Title>How can we help?</Title>
+            <View style={ui.card}>
+              <Text style={ui.label}>Where are my pet’s details?</Text>
+              <Copy>
+                Open My pets and choose Edit pet. Your health records are
+                private even if you turn on a public pet profile.
+              </Copy>
+              <Action label="My pets" onPress={() => open("My pets")} />
             </View>
+            <View style={ui.card}>
+              <Text style={ui.label}>How do I stop sharing?</Text>
+              <Copy>
+                Open Health records and choose Revoke access under your vet’s
+                name.
+              </Copy>
+              <Action
+                label="Health records"
+                onPress={() => open("Health records")}
+              />
+            </View>
+          </View>
+        );
+      case "Health records":
+        return (
+          <View style={s.pad}>
+            <Copy small>
+              Private · Fictional records. Sharing is simulated.
+            </Copy>
+            {!pets.length && (
+              <>
+                <Title>No pets yet</Title>
+                <Button label="Add a pet" onPress={() => addPet()} />
+              </>
+            )}
+            {orderedPets.map((p) => (
+              <Records
+                key={p.id}
+                pet={p}
+                data={info[p.id] ?? {}}
+                grant={grants[p.id]}
+                share={(g) => grant({ ...grants, [p.id]: g })}
+                edit={() => addPet(p)}
+              />
+            ))}
+          </View>
+        );
+      case "Archive pet":
+        return (
+          <View style={s.pad}>
+            <Title>Archive {pet.name}?</Title>
+            <Copy>
+              This hides their profile and stops sharing. Past records and
+              orders are kept.
+            </Copy>
             <Button
-              label="Edit profile"
+              label="Confirm archive"
               onPress={() => {
-                edit(user);
-                open("Edit profile");
+                archive([...archived, { ...pet, visible: false }]);
+                setPets(pets.filter((p) => p.id !== pet.id));
+                grant({ ...grants, [pet.id]: undefined });
+                update(
+                  posts.map((p) =>
+                    p.pet === pet.id ? { ...p, pet: undefined } : p,
+                  ),
+                );
+                save(untag(drafts, pet.id));
+                back();
+                tell("Pet archived.");
               }}
             />
+            <Action label="Cancel" onPress={back} />
+          </View>
+        );
+      case "My pets":
+        return (
+          <View style={s.pad}>
             <Button
-              secondary
-              label="Settings"
-              onPress={() => open("Settings")}
+              label="Preview private pet care"
+              onPress={() => router.push("/account?preview=pets")}
             />
-            <Button
-              label="Saved posts"
-              secondary
-              onPress={() => open("Saved posts")}
-            />
-            <Button
-              label="Scan history"
-              secondary
-              onPress={() => startScan("Scan history")}
-            />
-            <Button
-              label="My appointments"
-              secondary
-              onPress={() => clinics(true)}
-            />
-            <Button
-              label="My orders"
-              secondary
-              onPress={() => {
-                stack(["Feed"]);
-                select(2);
-                market.go({ page: "My orders" });
-              }}
-            />
-            <Action label="View public profile" onPress={() => visit("me")} />
-            <Text style={ui.heading}>My pets</Text>
+            <Copy small>
+              Opens a separate fictional account with health records and vet
+              sharing.
+            </Copy>
             {pets.length === 0 && (
               <Copy small>You can post with or without a pet.</Copy>
             )}
@@ -880,6 +1314,20 @@ function Session({
                   </View>
                   <Action label="Edit pet" onPress={() => addPet(p)} />
                 </View>
+                <View style={ui.row}>
+                  <Action
+                    label="Health records"
+                    onPress={() => open("Health records")}
+                  />
+                  <Action
+                    label="Archive pet"
+                    danger
+                    onPress={() => {
+                      setPet(p);
+                      open("Archive pet");
+                    }}
+                  />
+                </View>
                 {p.visible && (
                   <Action
                     label="View pet profile"
@@ -892,7 +1340,22 @@ function Session({
               </View>
             ))}
             <Button secondary label="Add a pet" onPress={() => addPet()} />
-            <Action label="Sign out" onPress={() => launch("Welcome")} />
+            {archived.length > 0 && (
+              <Text style={ui.heading}>Archived pets</Text>
+            )}
+            {archived.map((p) => (
+              <View style={s.row} key={p.id}>
+                <Text style={[s.fill, ui.label]}>{p.name}</Text>
+                <Action
+                  label="Restore"
+                  onPress={() => {
+                    archive(archived.filter((a) => a.id !== p.id));
+                    setPets([...pets, p]);
+                    tell("Pet restored privately.");
+                  }}
+                />
+              </View>
+            ))}
           </View>
         );
       case "Edit profile":
@@ -909,14 +1372,38 @@ function Session({
               set={(name) => edit({ ...profile, name })}
             />
             <Input
+              label="Username"
+              value={profile.username}
+              set={(username) => edit({ ...profile, username })}
+            />
+            <Copy small>Use 3–24 letters, numbers or underscores.</Copy>
+            <Input
+              label="About"
+              value={profile.about}
+              set={(about) => edit({ ...profile, about })}
+            />
+            <Input
               label="Bio"
               value={profile.bio}
               lines={3}
               set={(bio) => edit({ ...profile, bio })}
             />
+            <Text style={ui.heading}>More about you</Text>
+            <Copy small>
+              Optional and public. Leave a field blank to hide it. Keep contact
+              and medical details private.
+            </Copy>
+            <Input
+              label="City or region"
+              value={profile.location}
+              set={(location) => edit({ ...profile, location })}
+            />
             <Button
               label="Save profile"
-              disabled={!profile.name.trim()}
+              disabled={
+                !profile.name.trim() ||
+                !/^[a-z0-9_]{3,24}$/i.test(profile.username)
+              }
               onPress={() => {
                 setUser(profile);
                 back();
@@ -925,12 +1412,30 @@ function Session({
             />
           </View>
         );
+      case "Address book":
+        return <Delivery m={market} book onNotice={tell} />;
       case "Settings":
         return (
           <View style={s.pad}>
             <Copy small>
               Sample preferences last until you reset this session.
             </Copy>
+            <Action
+              label="Address book"
+              onPress={() => open("Address book")}
+              style={[ui.card, { flexDirection: "row", alignItems: "center" }]}
+            >
+              <Icon name="home" />
+              <View style={s.fill}>
+                <Text style={ui.label}>Address book</Text>
+                <Copy small>Manage delivery addresses</Copy>
+              </View>
+              <Icon name="next" width={18} />
+            </Action>
+            <Action
+              label="Switch workspace"
+              onPress={() => open("Workspaces")}
+            />
             {Object.entries(settings).map(([label, on]) => (
               <Toggle
                 key={label}
@@ -939,6 +1444,18 @@ function Session({
                 toggle={() => configure({ ...settings, [label]: !on })}
               />
             ))}
+            <Action
+              label="Edit profile"
+              onPress={() => {
+                edit(user);
+                open("Edit profile");
+              }}
+            />
+            <Action
+              label="Request account deletion"
+              danger
+              onPress={() => open("Delete account")}
+            />
             {blocked.map((a) => (
               <Action
                 key={a}
@@ -994,14 +1511,30 @@ function Session({
                 toggle={() => setPet({ ...pet, showBreed: !pet.showBreed })}
               />
             )}
+            <DetailsForm data={form} set={fill} />
+            {!!detailsError(form) && (
+              <Text
+                accessibilityRole="alert"
+                style={[ui.label, { color: c.error }]}
+              >
+                {detailsError(form)}
+              </Text>
+            )}
             <Button
               label="Save pet"
-              disabled={!pet.name.trim() || !pet.species.trim()}
+              disabled={
+                !!detailsError(form) || !pet.name.trim() || !pet.species.trim()
+              }
               onPress={() => {
+                const newId = pet.id || nextPet.current++;
+                setCurrent(newId);
+                setInfo({ ...info, [newId]: form });
+                if (grants[newId] && info[newId] !== form)
+                  grant({ ...grants, [newId]: undefined });
                 setPets(
                   pet.id
                     ? pets.map((p) => (p.id === pet.id ? pet : p))
-                    : [...pets, { ...pet, id: pets.length + 1 }],
+                    : [...pets, { ...pet, id: newId }],
                 );
                 if (!pet.visible && pet.id) {
                   update(
@@ -1009,7 +1542,7 @@ function Session({
                       p.pet === pet.id ? { ...p, pet: undefined } : p,
                     ),
                   );
-                  if (draft?.pet === pet.id) save({ ...draft, pet: undefined });
+                  save(untag(drafts, pet.id));
                 }
                 back();
                 tell("Pet saved.");
@@ -1020,16 +1553,28 @@ function Session({
         );
     }
   }
+  if (demo && market.role !== "Buyer")
+    return (
+      <>
+        <DemoRoles m={market} />
+        <ReviewDesk key={market.role} m={market} />
+      </>
+    );
   return (
     <>
+      {demo && <DemoRoles m={market} />}
       <View
         style={s.fill}
-        accessibilityElementsHidden={!!selectedPost}
+        pointerEvents={drawer || care.filters ? "none" : "auto"}
+        aria-hidden={care.filters || !!selectedPost}
+        accessibilityElementsHidden={drawer || care.filters || !!selectedPost}
         importantForAccessibility={
-          selectedPost ? "no-hide-descendants" : "auto"
+          drawer || care.filters || selectedPost
+            ? "no-hide-descendants"
+            : "auto"
         }
       >
-        {compact && (
+        {compact && !demo && (
           <View
             style={[
               s.row,
@@ -1039,7 +1584,7 @@ function Session({
             <Text style={[s.small, s.fill]}>Preview · Sample data</Text>
             <Action label="Restart" onPress={() => launch("Welcome")} />
             {!signed && (
-              <Action label="Try feed" onPress={() => launch("Home")} />
+              <Action label="Try Home" onPress={() => launch("Home")} />
             )}
           </View>
         )}
@@ -1048,64 +1593,82 @@ function Session({
             style={[
               s.row,
               { paddingHorizontal: 10, paddingVertical: 5 },
-              tab !== 0 && { paddingLeft: 20, paddingVertical: 10, gap: 0 },
+              tab !== "Community" && {
+                paddingLeft: 20,
+                paddingVertical: 10,
+                gap: 0,
+              },
             ]}
           >
-            {tab === 0 && (
+            {tab === "Community" && (
               <Action label="Create post" icon="plus" onPress={create} />
             )}
             <View style={s.fill}>
-              {tab === 0 ? (
+              {tab === "Home" ? (
                 <Logo />
               ) : (
                 <Text
                   accessibilityRole="header"
                   style={[s.title, { fontSize: narrow ? 24 : 28 }]}
                 >
-                  {tab === 1 ? "Pet scan" : navigation[tab]?.[1]}
+                  {tab === "Scan" ? "Pet scan" : tab}
                 </Text>
               )}
             </View>
-            {tab === 1 && (
+            {tab === "Scan" && (
               <EmergencyLink press={() => startScan("Emergency")} />
             )}
             {store && (
               <Action
                 label="Wishlist"
                 icon="heart"
+                style={{ paddingLeft: 12 }}
                 onPress={() => market.go({ page: "Wishlist" })}
               />
             )}
-            {tab === 0 && (
-              <Action
-                label="Notifications"
-                icon="bell"
-                onPress={() => open("Notifications")}
-              />
-            )}
+            {(tab === "Home" || tab === "Community") && bell}
             {store && <CartButton m={market} />}
-            <Action label="Account" onPress={() => open("Account")}>
+            <Action label="Account" onPress={() => showDrawer(true)}>
               <Avatar name={user.name} photo={user.photo} />
             </Action>
           </View>
         )}
         {signed &&
+          !locked &&
           page !== "Feed" &&
           page !== "Create" &&
           page !== "Screening" && (
             <View style={[s.row, s.line, { padding: 6 }]}>
-              <Action
-                icon={page === "Account" ? "close" : "back"}
-                label={page === "Account" ? "Close account" : "Back"}
-                onPress={back}
-              />
-              <Text accessibilityRole="header" style={ui.heading}>
-                {page}
+              <Action icon="back" label="Back" onPress={back} />
+              <Text accessibilityRole="header" style={[ui.heading, s.fill]}>
+                {page === "Profile" && author === "me" ? "My profile" : page}
               </Text>
+              {page === "Notifications" && (
+                <Action
+                  label="Manage notifications"
+                  icon="gear"
+                  onPress={() => open("Settings")}
+                />
+              )}
+              {page === "Profile" && author === "me" && (
+                <>
+                  {bell}
+                  <Action
+                    label="Settings"
+                    icon="gear"
+                    onPress={() => open("Settings")}
+                  />
+                </>
+              )}
             </View>
           )}
         {carePage && <CareHeader care={care} />}
-        {shopPage && <ShopHeader m={market} />}
+        {shopPage && (
+          <>
+            <ShopHeader m={market} />
+            <CheckoutSteps m={market} />
+          </>
+        )}
         {store && !!market.notice && (
           <View style={[s.row, { backgroundColor: c.subtle, paddingLeft: 14 }]}>
             <Text accessibilityLiveRegion="polite" style={[s.fill, ui.label]}>
@@ -1175,9 +1738,15 @@ function Session({
               reduce={reduce}
               start={(name) => {
                 sign(true);
+                if (!name && !seeded) {
+                  setPets([milo]);
+                  setReminders(examples);
+                }
+
                 if (name) {
                   setPets([]);
-                  setUser({ ...account, name, bio: "" });
+                  setUser(newProfile(name));
+                  update([...samplePosts]);
                   setFirst(true);
                   addPet();
                 }
@@ -1185,19 +1754,48 @@ function Session({
             />
           )}
         </ScrollView>
+        {carePage &&
+          (care.page === "Clinic details" || care.page === "All reviews") && (
+            <View
+              style={{
+                paddingHorizontal: 20,
+                paddingVertical: 12,
+                borderTopWidth: 1,
+                borderColor: c.line,
+                backgroundColor: c.surface,
+              }}
+            >
+              <Button
+                label="Book appointment"
+                onPress={() => care.go("Veterinarian")}
+              />
+            </View>
+          )}
         {store && <CheckoutBar m={market} />}
         {signed && page === "Feed" && !shopPage && !carePage && (
           <Dock
-            tab={tab}
+            tab={navigation.findIndex(([, label]) => label === tab)}
             select={(v) => {
               tell("");
               market.tell("");
-              select(v);
+              select(navigation[v]![1]);
             }}
             reduce={reduce}
           />
         )}
       </View>
+      {care.filters && <Filters care={care} />}
+      {drawer && (
+        <Drawer
+          user={user}
+          count={pets.length}
+          reduce={reduce}
+          mode={appearance}
+          setMode={setAppearance}
+          close={() => showDrawer(false)}
+          go={navigate}
+        />
+      )}
       {selectedPost && (
         <PostSheet
           post={selectedPost}

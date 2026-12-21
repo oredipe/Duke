@@ -30,6 +30,7 @@ export type Draft = { text: string; media: Attachment[]; pet?: number };
 export type Post = Draft & {
   id: number;
   author: string;
+  repostedBy?: string[];
   liked?: boolean;
   saved?: boolean;
   hidden?: boolean;

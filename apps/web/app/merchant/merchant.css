@@ -144,7 +144,7 @@ main:has(.merchant) {
 }
 .merCounts {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 16px;
   margin-bottom: 28px;
 }
@@ -279,7 +279,7 @@ main:has(.merchant) {
   border-radius: 50%;
   background: currentColor;
 }
-.merBadge:is([data-status="Paid"], [data-status="Low stock"]) {
+.merBadge:is([data-status="To accept"], [data-status="Low stock"]) {
   background: var(--blush);
   color: var(--terracotta);
 }
@@ -631,4 +631,290 @@ main:has(.merchant) {
 }
 .merDrawer .merTrail {
   margin-bottom: -12px;
+}
+.merPaymentPanel {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--ivory);
+}
+.merPaymentPanel p + p {
+  margin-top: 6px;
+}
+.merPayment {
+  color: var(--success);
+  font-size: 14px;
+}
+.merPayment[data-payment="Pending"] {
+  color: var(--warning);
+}
+.merBadge[data-status="Rider assigned"] {
+  background: var(--lilac);
+  color: var(--plum);
+}
+.merBadge[data-status="Delayed"],
+.dispatchDelay {
+  background: var(--warningBg);
+  color: var(--warning);
+  padding: 7px 10px;
+  border-radius: 12px;
+}
+.dispatchLocation,
+.dispatchTools,
+.dispatchTabs,
+.dispatchRoute,
+.dispatchRider,
+.dispatchLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dispatchLocation {
+  color: var(--plum);
+}
+.dispatchTools,
+.dispatchLink {
+  justify-content: space-between;
+}
+.dispatchTools {
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+.dispatchTools .merSearch input {
+  background: white;
+}
+.dispatchTabs {
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: white;
+}
+.merchant .dispatchTabs button {
+  padding: 0 16px;
+  border-radius: 24px;
+  min-height: 44px;
+}
+.merchant .dispatchTabs button[aria-pressed="true"] {
+  background: var(--plum);
+  color: white;
+}
+.dispatchBoard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding-bottom: 40px;
+  align-items: start;
+}
+.dispatchLane {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.merchant .dispatchLane h2 {
+  width: 100%;
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  margin: 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--blush);
+}
+.dispatchLane:nth-child(2) h2 {
+  background: var(--lilac);
+}
+.dispatchLane:nth-child(3) h2 {
+  background: var(--infoBg);
+}
+.dispatchLane h2 span {
+  margin-left: auto;
+  background: white;
+  font:
+    600 14px Inter,
+    sans-serif;
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+.merchant .dispatchCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 18px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  text-align: left;
+  gap: 16px;
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.merchant .dispatchCard:hover {
+  border-color: var(--plum);
+  box-shadow: 0 4px 12px #593a6212;
+}
+.dispatchCard .merBetween strong {
+  color: var(--plum);
+  font-size: 16px;
+}
+.dispatchCard small,
+.dispatchRider small {
+  display: block;
+  margin-top: 3px;
+}
+.dispatchRoute svg,
+.dispatchLink svg {
+  width: 18px;
+  flex-shrink: 0;
+}
+.dispatchRider b {
+  background: var(--lilac);
+  color: var(--plum);
+  padding: 10px;
+  border-radius: 50%;
+}
+.dispatchLink {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  font-weight: 700;
+  color: var(--plum);
+}
+.dispatchEmpty {
+  padding: 26px 10px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+}
+.dispatchSummary,
+.dispatchSample {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--ivory);
+}
+.dispatchSummary {
+  display: grid;
+  gap: 10px;
+}
+.dispatchSummary ol {
+  padding-left: 18px;
+  line-height: 1.65;
+}
+.merDrawer summary {
+  cursor: pointer;
+  color: var(--plum);
+  font-weight: 600;
+  padding: 6px 0;
+}
+.dispatchSample strong {
+  display: block;
+  font-size: 22px;
+  letter-spacing: 5px;
+  margin: 6px 0;
+}
+.dispatchDetails[open] > div {
+  margin-top: 10px;
+}
+.dispatchPicker {
+  border: none;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+.dispatchPicker legend {
+  margin-bottom: 8px;
+}
+.merDrawer .dispatchPicker label {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.merDrawer .dispatchPicker input {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  accent-color: var(--plum);
+}
+.merDrawer .dispatchPicker label:has(:checked) {
+  background: var(--ivory);
+  border-color: var(--terracotta);
+}
+.merDrawer .dispatchPicker small {
+  display: block;
+  font-weight: 400;
+}
+.merDrawer .dispatchPicker label:has(:disabled) {
+  cursor: default;
+  color: var(--muted);
+}
+@media (max-width: 1100px) {
+  .merNav {
+    gap: 10px;
+  }
+  .merchant .merNav button {
+    padding: 5px 10px;
+  }
+  .merNav nav {
+    gap: 2px;
+  }
+  .dispatchBoard {
+    gap: 10px;
+  }
+  .merchant .dispatchCard {
+    padding: 12px;
+  }
+}
+@media (max-width: 950px) {
+  .merNav nav svg,
+  .merStore span {
+    display: none;
+  }
+  .merCounts {
+    gap: 8px;
+  }
+  .merchant .merCounts button {
+    padding: 12px 8px;
+  }
+}
+@media (max-width: 800px) {
+  .dispatchBoard {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .dispatchLane {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  }
+  .dispatchLane h2 {
+    grid-column: 1/-1;
+  }
+  .merCounts button:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 520px) {
+  .merNav nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .dispatchTabs {
+    width: 100%;
+  }
+  .merchant .dispatchTabs button {
+    padding: 0 3px;
+    flex: 1;
+    font-size: 13px;
+  }
+  .dispatchTools .merSearch {
+    width: 100%;
+  }
+}
+.dispatchLane:only-child {
+  grid-column: 1/-1;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+.dispatchLane:only-child h2,
+.dispatchEmpty {
+  grid-column: 1/-1;
 }

@@ -1,7 +1,8 @@
 "use client";
+import { Sidebar } from "../../ui/Sidebar";
 import Image from "next/image";
 import { useRef, useState, type FormEvent } from "react";
-import { Button, Logo, Icon, theme } from "../../ui/Grove";
+import { Button, Icon, theme } from "../../ui/Grove";
 import { clinic, times, vets, blocked } from "../clinic/schedule";
 import {
   today,
@@ -419,18 +420,25 @@ export default function Workspace() {
   const current = list.find((v) => v.id === id)!;
   return (
     <div className="grove vt" style={theme}>
-      <div className="vtBar">
-        <div className="vtWidth vtBetween">
-          <Logo />
-          <div className="vtIdentity">
-            <span>AB</span>
-            <div>
-              {vets[0]!.name}
-              <small>{clinic}</small>
-            </div>
+      <Sidebar title="Veterinarian">
+        <nav aria-label="Veterinarian">
+          <button aria-pressed={!schedule} onClick={() => show(false)}>
+            <Icon name="calendar" />
+            Appointments
+          </button>
+          <button aria-pressed={schedule} onClick={() => show(true)}>
+            <Icon name="check" />
+            Availability
+          </button>
+        </nav>
+        <div className="vtIdentity">
+          <span>AB</span>
+          <div>
+            {vets[0]!.name}
+            <small>{clinic}</small>
           </div>
         </div>
-      </div>
+      </Sidebar>
       <div className="vtWidth">
         <div className="vtTools vtBetween">
           <small>Vet preview · Fictional data only</small>
@@ -451,14 +459,6 @@ export default function Workspace() {
           <div>
             <h1>{schedule ? "Availability" : "Today’s visits"}</h1>
             <p>Friday, 18 December 2026 · Lagos (WAT)</p>
-          </div>
-          <div className="vtSwitch">
-            <button aria-pressed={!schedule} onClick={() => show(false)}>
-              Appointments
-            </button>
-            <button aria-pressed={schedule} onClick={() => show(true)}>
-              Availability
-            </button>
           </div>
         </div>
         <div key={version}>

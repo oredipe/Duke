@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
-import { View, Text, Image } from "react-native";
+import { View, Text } from "react-native";
 import { colors as c } from "@duke/design";
 import { Button, Icon, ui } from "../ui/Grove";
-import { Action, Copy, Input, Logo, Title, Toggle, pictures, s } from "./Kit";
+import { Action, Copy, Input, Logo, Title, Toggle, s } from "./Kit";
+import { Walkthrough } from "./Walkthrough";
 export type Entry =
   | "Splash"
   | "Welcome"
+  | "Care"
   | "Intro"
   | "Sign up"
   | "Sign in"
   | "Reset password"
+  | "New password"
   | "Check email";
 export function Welcome({
   screen,
@@ -33,6 +36,16 @@ export function Welcome({
       return () => clearTimeout(t);
     }
   }, [screen, go, reduce]);
+  const [email, address] = useState("lola@example.test"),
+    [password, type] = useState("Sample123"),
+    [expected, remember] = useState("Sample123"),
+    [seconds, tick] = useState(0),
+    [offline, disconnect] = useState(false);
+  useEffect(() => {
+    if (!seconds) return;
+    const t = setTimeout(() => tick(seconds - 1), 1000);
+    return () => clearTimeout(t);
+  }, [seconds]);
   function change(next: Entry) {
     setError("");
     setCode("");
@@ -45,82 +58,10 @@ export function Welcome({
         <Logo light />
       </View>
     );
-  if (screen === "Welcome" || screen === "Intro") {
-    const intro = screen === "Intro";
-    return (
-      <View style={{ flexGrow: 1, backgroundColor: c.ivory }}>
-        <View style={{ flexGrow: 1, minHeight: 270 }}>
-          <Image
-            source={intro ? pictures.sofa : pictures.garden}
-            accessible
-            accessibilityLabel={
-              intro
-                ? "A kitten on a sofa"
-                : "A woman and her dog enjoying the garden"
-            }
-            style={{ position: "absolute", width: "100%", height: "100%" }}
-          />
-          <View
-            style={{
-              paddingHorizontal: 26,
-              paddingTop: 24,
-              paddingBottom: 78,
-              backgroundImage:
-                "linear-gradient(180deg, rgba(30, 16, 35, 0.78) 0%, rgba(30, 16, 35, 0.57) 38%, rgba(30, 16, 35, 0) 100%)",
-            }}
-          >
-            <Logo light />
-          </View>
-        </View>
-        <View
-          style={{
-            borderTopLeftRadius: 36,
-            borderTopRightRadius: 36,
-            marginTop: -32,
-            padding: 26,
-            backgroundColor: c.ivory,
-            gap: 15,
-          }}
-        >
-          <View style={s.row}>
-            {[false, true].map((i) => (
-              <View
-                key={String(i)}
-                style={{
-                  width: i === intro ? 32 : 8,
-                  height: 7,
-                  borderRadius: 8,
-                  backgroundColor: i === intro ? c.terracotta : c.blush,
-                }}
-              />
-            ))}
-          </View>
-          <Text
-            accessibilityRole="header"
-            style={[s.title, { fontSize: 38, lineHeight: 45 }]}
-          >
-            {intro
-              ? "Every pet lover belongs."
-              : "Life with pets,\nbetter together."}
-          </Text>
-          <Copy>
-            {intro
-              ? "Join the conversation with or without a pet. You decide which pet details to share."
-              : "Share everyday moments, meet other pet lovers and keep your pets close."}
-          </Copy>
-          <Button
-            label={intro ? "Create account" : "Get started"}
-            onPress={() => change(intro ? "Sign up" : "Intro")}
-          />
-          <Action
-            label={intro ? "Back" : "Already a member? Sign in"}
-            onPress={() => change(intro ? "Welcome" : "Sign in")}
-          />
-        </View>
-      </View>
-    );
-  }
+  if (screen === "Welcome" || screen === "Care" || screen === "Intro")
+    return <Walkthrough screen={screen} go={change} />;
   const signup = screen === "Sign up",
+    renew = screen === "New password",
     verify = screen === "Check email",
     recover = screen === "Reset password";
   return (
@@ -131,34 +72,70 @@ export function Welcome({
         label="Back"
         onPress={() =>
           change(
-            verify
-              ? reset
-                ? "Reset password"
-                : "Sign up"
-              : recover
-                ? "Sign in"
-                : signup
-                  ? "Intro"
-                  : "Welcome",
+            renew
+              ? "Sign in"
+              : verify
+                ? reset
+                  ? "Reset password"
+                  : "Sign up"
+                : recover
+                  ? "Sign in"
+                  : "Intro",
           )
         }
       />
       <Title>{screen}</Title>
       <Copy>
         {verify
-          ? "Enter the sample code for lola@example.test. Try 123456 to continue."
-          : recover
-            ? "We’ll simulate a recovery email. No email will be sent."
-            : "Use the sample account. No real credentials are needed."}
+          ? reset
+            ? "If an account matches that email, we’ll send a reset code."
+            : "Check " + email + " for a verification code."
+          : renew
+            ? "Choose a sample password of at least eight characters."
+            : "Preview only. Use fictional details and a made-up password. No email will be sent."}
       </Copy>
       {signup && <Input label="Display name" value={name} set={setName} />}
       {verify ? (
-        <Input label="Verification code" value={code} set={setCode} />
+        <>
+          <Copy small>Sample code · 123456</Copy>
+          <Input label="Verification code" value={code} set={setCode} />
+          <Button
+            secondary
+            disabled={seconds > 0 || offline}
+            label={seconds ? "Resend in " + seconds + "s" : "Resend code"}
+            onPress={() => {
+              tick(30);
+              setError("");
+              setCode("");
+            }}
+          />
+          <Action
+            label="Change email"
+            onPress={() => change(reset ? "Reset password" : "Sign up")}
+          />
+        </>
       ) : (
-        <View style={ui.card}>
-          <Text style={ui.label}>lola@example.test</Text>
-          {!recover && <Copy small>Sample password ••••••••</Copy>}
-        </View>
+        <>
+          {!renew && <Input label="Email" value={email} set={address} />}
+          {!recover && (
+            <Input
+              secure
+              label={renew ? "New sample password" : "Sample password"}
+              value={password}
+              set={type}
+            />
+          )}
+          {screen === "Sign in" && (
+            <Action
+              label="Use sample sign-in"
+              onPress={() => {
+                address("lola@example.test");
+                type(expected);
+                setError("");
+              }}
+            />
+          )}
+        </>
       )}
       {signup && (
         <>
@@ -190,28 +167,59 @@ export function Welcome({
       )}
       <Button
         label={
-          signup
-            ? "Continue"
-            : recover
-              ? "Send reset code"
-              : verify
-                ? reset
-                  ? "Reset sample password"
-                  : "Verify email"
-                : "Sign in"
+          renew
+            ? "Save password"
+            : signup
+              ? "Continue"
+              : recover
+                ? "Send reset code"
+                : verify
+                  ? reset
+                    ? "Verify code"
+                    : "Verify email"
+                  : "Sign in"
         }
         onPress={() => {
+          if (offline)
+            return setError("You’re offline. Reconnect and try again.");
+          if (renew) {
+            if (password.length < 8)
+              return setError("Use at least eight characters.");
+            remember(password);
+            change("Sign in");
+            setError("Sample password reset. You can sign in.");
+            return;
+          }
+          if (!verify && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()))
+            return setError("Enter a valid sample email.");
+          if (signup && password.length < 8)
+            return setError("Use at least eight characters.");
+          if (
+            screen === "Sign in" &&
+            (email.trim().toLowerCase() !== "lola@example.test" ||
+              password !== expected)
+          )
+            return setError("Check your email and password and try again.");
           if (signup && (!consent || !name.trim()))
             return setError("Add a display name and accept the sample terms.");
           if (signup || recover) {
+            tick(30);
             setReset(recover);
             change("Check email");
           } else if (verify && code !== "123456")
             setError("Invalid or expired code. Try 123456.");
           else if (verify && reset) {
-            change("Sign in");
-            setError("Sample password reset. You can sign in.");
+            type("");
+            change("New password");
           } else start(verify ? name.trim() : undefined);
+        }}
+      />
+      <Toggle
+        label="Simulate offline"
+        on={offline}
+        toggle={() => {
+          disconnect(!offline);
+          setError("");
         }}
       />
       {screen === "Sign in" && (

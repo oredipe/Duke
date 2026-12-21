@@ -193,11 +193,13 @@ export function Input({
   label,
   value,
   set,
+  secure = false,
   lines = 1,
 }: {
   label: string;
   value: string;
   set: (v: string) => void;
+  secure?: boolean;
   lines?: number;
 }) {
   return (
@@ -206,6 +208,8 @@ export function Input({
       <TextInput
         accessibilityLabel={label}
         value={value}
+        secureTextEntry={secure}
+        autoComplete={secure ? "off" : undefined}
         onChangeText={set}
         maxLength={lines > 1 ? 500 : 80}
         multiline={lines > 1}
@@ -420,10 +424,10 @@ export function Dock({
       style={[
         s.shadow,
         {
-          margin: 12,
+          margin: 8,
           marginTop: 4,
           borderRadius: 48,
-          padding: 6,
+          padding: 4,
           backgroundColor: c.ivory,
           borderColor: c.line,
           borderWidth: 1,
@@ -436,10 +440,13 @@ export function Dock({
             position: "absolute",
             top: 0,
             bottom: 0,
-            width: "25%",
+            width: position.interpolate({
+              inputRange: [0, 1, 2, 3, 4],
+              outputRange: ["18%", "18%", "28%", "18%", "18%"],
+            }),
             left: position.interpolate({
-              inputRange: [0, 3],
-              outputRange: ["0%", "75%"],
+              inputRange: [0, 1, 2, 3, 4],
+              outputRange: ["0%", "18%", "36%", "64%", "82%"],
             }),
             backgroundColor: c.peach,
             borderWidth: 1,
@@ -453,13 +460,20 @@ export function Dock({
             label={name}
             selected={tab === i}
             onPress={() => select(i)}
-            style={[s.fill, { flexDirection: "column", gap: 3, minHeight: 58 }]}
+            style={{
+              width: i === 2 ? "28%" : "18%",
+              flexDirection: "column",
+              gap: 3,
+              minHeight: 56,
+            }}
           >
             <Icon name={icon} color={tab === i ? c.ink : c.plum} />
             <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
               style={[
                 ui.label,
-                { fontSize: 12, color: tab === i ? c.ink : c.plum },
+                { fontSize: 11, color: tab === i ? c.ink : c.plum },
               ]}
             >
               {name}

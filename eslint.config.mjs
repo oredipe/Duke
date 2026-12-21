@@ -2,7 +2,15 @@ import next from "@next/eslint-plugin-next";
 import ts from "typescript-eslint";
 
 export default [
-  { ignores: ["**/.next/**", "**/.expo/**", "**/dist/**", "**/next-env.d.ts"] },
+  {
+    ignores: [
+      "apps/web/public/pendoya-preview/**",
+      "**/.next/**",
+      "**/.expo/**",
+      "**/dist/**",
+      "**/next-env.d.ts",
+    ],
+  },
   ...ts.configs.recommended,
   {
     files: ["apps/web/**/*.{ts,tsx}"],

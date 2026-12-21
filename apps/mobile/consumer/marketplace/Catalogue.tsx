@@ -1,10 +1,18 @@
+import { Rating, Reviews } from "./Reviews";
 import { useState } from "react";
 import { View, Text, ScrollView } from "react-native";
 import { colors as c } from "@duke/design";
 import { Button, Icon, ui } from "../../ui/Grove";
 import { SearchField, Action, s, Title, Copy, Toggle } from "../Kit";
-import { catalogue, price, product, sellers, type Product } from "./model";
-import { Choice, Photo, money, Wish } from "./ShopKit";
+import {
+  productSelection,
+  catalogue,
+  price,
+  product,
+  sellers,
+  type Product,
+} from "./model";
+import { Choice, Photo, money, Wish, gallery } from "./ShopKit";
 import type { Market } from "./useMarket";
 const species = ["All", "Dogs", "Cats", "Other pets"];
 function Species({ m }: { m: Market }) {
@@ -32,10 +40,7 @@ function Cards({ m, list }: { m: Market; list: Product[] }) {
       }}
     >
       {list.map((p) => {
-        const variant = Math.max(
-            0,
-            p.variants.findIndex((v) => v.stock > 0),
-          ),
+        const { variant, quantity } = productSelection(m.cart, p),
           l = { id: p.id, variant, qty: 1 },
           v = p.variants[variant]!;
         return (
@@ -57,6 +62,7 @@ function Cards({ m, list }: { m: Market; list: Product[] }) {
                 <Photo id={p.id} />
               </View>
               <Text style={ui.label}>{p.name}</Text>
+              <Rating m={m} target={{ kind: "Product", id: p.id }} />
             </Action>
             <View style={{ position: "absolute", top: 0, right: 0 }}>
               <Wish m={m} id={p.id} />
@@ -70,11 +76,30 @@ function Cards({ m, list }: { m: Market; list: Product[] }) {
               </View>
               {!!v.stock && (
                 <Action
-                  label={"Quick add " + p.name}
-                  icon="plus"
-                  onPress={() => m.adjust(l, 1)}
-                  style={{ backgroundColor: c.subtle, borderRadius: 28 }}
-                />
+                  label={
+                    quantity
+                      ? p.name + " in cart. View cart"
+                      : "Quick add " + p.name
+                  }
+                  onPress={() =>
+                    quantity ? m.go({ page: "Cart" }) : m.adjust(l, 1)
+                  }
+                  style={{ alignItems: "center", justifyContent: "flex-end" }}
+                >
+                  <View
+                    style={[
+                      s.center,
+                      {
+                        width: 32,
+                        height: 32,
+                        borderRadius: 16,
+                        backgroundColor: quantity ? c.peach : c.subtle,
+                      },
+                    ]}
+                  >
+                    <Icon name={quantity ? "check" : "plus"} width={18} />
+                  </View>
+                </Action>
               )}
             </View>
           </View>
@@ -84,14 +109,17 @@ function Cards({ m, list }: { m: Market; list: Product[] }) {
   );
 }
 function Detail({ m, id }: { m: Market; id: number }) {
-  const [variant, pick] = useState(0),
-    [zoom, setZoom] = useState(false);
+  const [variant, pick] = useState(
+      () => productSelection(m.cart, product(id)).variant,
+    ),
+    [view, setView] = useState(0);
   const p = product(id),
+    { quantity } = productSelection(m.cart, p, variant),
     seller = sellers[p.seller],
     v = p.variants[variant]!,
     l = { id, variant, qty: 1 };
   return (
-    <View style={s.pad}>
+    <View style={[s.pad, { paddingTop: 12, gap: 12 }]}>
       <View
         style={{
           borderRadius: 24,
@@ -100,25 +128,71 @@ function Detail({ m, id }: { m: Market; id: number }) {
           aspectRatio: 1,
         }}
       >
-        <Photo id={id} zoom={zoom} />
+        <Photo id={id} view={view} />
         <View style={{ position: "absolute", right: 8, top: 8 }}>
           <Wish m={m} id={id} />
         </View>
       </View>
       <View style={[s.row, s.center]}>
-        {["Full view", "Detail"].map((label, i) => (
-          <Choice
+        {gallery(id).map((label, i) => (
+          <Action
             key={label}
             label={label}
-            active={zoom === !!i}
-            press={() => setZoom(!!i)}
-          />
+            selected={view === i}
+            onPress={() => setView(i)}
+            style={{
+              width: 60,
+              height: 60,
+              borderWidth: 2,
+              borderColor: view === i ? c.plum : c.line,
+              borderRadius: 16,
+            }}
+          >
+            <View
+              style={{
+                width: 50,
+                height: 50,
+                borderRadius: 11,
+                overflow: "hidden",
+              }}
+            >
+              <Photo id={id} view={i} />
+            </View>
+          </Action>
         ))}
       </View>
-      <Title>{p.name}</Title>
-      <View style={s.row}>
-        <Text style={[ui.heading, s.fill]}>{money(price(l, m.changed))}</Text>
-        <Copy small>{v.stock ? v.stock + " in stock" : "Out of stock"}</Copy>
+      <View>
+        <Text
+          accessibilityRole="header"
+          style={[s.title, { fontSize: 28, lineHeight: 35, marginBottom: 4 }]}
+        >
+          {p.name}
+        </Text>
+        <Text
+          style={[ui.body, { fontSize: 15, lineHeight: 21, color: c.muted }]}
+        >
+          {p.description}
+        </Text>
+        <View style={[s.row, { marginVertical: -4 }]}>
+          <Action
+            label="Read product reviews"
+            onPress={() =>
+              m.go({ page: "All reviews", target: { kind: "Product", id } })
+            }
+          >
+            <Rating m={m} target={{ kind: "Product", id }} />
+          </Action>
+          <Text style={s.small}>·</Text>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[s.small, { color: v.stock ? c.muted : c.error }]}
+          >
+            {v.stock ? v.stock + " in stock" : "Out of stock"}
+          </Text>
+        </View>
+        <Text style={[ui.heading, { color: c.plum, fontSize: 24 }]}>
+          {money(price(l, m.changed))}
+        </Text>
       </View>
       <View style={ui.row}>
         {p.variants.map((option, i) => (
@@ -130,12 +204,57 @@ function Detail({ m, id }: { m: Market; id: number }) {
           />
         ))}
       </View>
-      <Button
-        disabled={!v.stock}
-        label={v.stock ? "Add to cart" : "Out of stock"}
-        onPress={() => m.adjust(l, 1)}
-      />
-      <Copy>{p.description}</Copy>
+      {quantity > 0 ? (
+        <View
+          style={[
+            s.row,
+            { backgroundColor: c.blush, borderRadius: 16, gap: 0 },
+          ]}
+        >
+          <Action
+            label={
+              quantity === 1
+                ? "Remove selected size from cart"
+                : "Decrease quantity"
+            }
+            icon="minus"
+            onPress={() => m.adjust(l, -1)}
+          />
+          <Action
+            label={quantity + " in cart. View cart"}
+            style={s.fill}
+            onPress={() => m.go({ page: "Cart" })}
+          >
+            <Icon name="check" width={18} />
+            <Text
+              accessibilityLiveRegion="polite"
+              style={[ui.label, { color: c.plum }]}
+            >
+              {quantity} in cart
+            </Text>
+          </Action>
+          {quantity < v.stock ? (
+            <Action
+              label="Increase quantity"
+              icon="plus"
+              onPress={() => m.adjust(l, 1)}
+            />
+          ) : (
+            <Text
+              accessibilityLabel="Stock limit reached"
+              style={[s.small, { paddingRight: 12 }]}
+            >
+              Max
+            </Text>
+          )}
+        </View>
+      ) : (
+        <Button
+          disabled={!v.stock}
+          label={v.stock ? "Add to cart" : "Out of stock"}
+          onPress={() => m.adjust(l, 1)}
+        />
+      )}
       <Action
         label={seller.name}
         icon="store"
@@ -148,17 +267,102 @@ function Detail({ m, id }: { m: Market; id: number }) {
         Delivery in {seller.eta} from {seller.area}, Lagos. Request a return
         within 7 days of delivery in this demo.
       </Copy>
-      <Text style={ui.heading}>Reviews</Text>
-      {m.reviews[id] && (
-        <View style={ui.card}>
-          <Copy>{m.reviews[id]}</Copy>
-          <Copy small>You · Sample purchase</Copy>
+      <Reviews m={m} target={{ kind: "Product", id }} />
+    </View>
+  );
+}
+function StoreProfile({ m, id }: { m: Market; id: number }) {
+  const seller = sellers[id]!;
+  const tab =
+    m.route.page === "Merchant" ? (m.route.tab ?? "Products") : "Products";
+  const target = { kind: "Store" as const, id };
+  return (
+    <View style={s.pad}>
+      <View
+        style={{
+          padding: 18,
+          borderRadius: 24,
+          backgroundColor: c.ivory,
+          gap: 12,
+        }}
+      >
+        <View style={s.row}>
+          <View
+            style={[
+              s.center,
+              {
+                backgroundColor: c.blush,
+                width: 54,
+                height: 54,
+                borderRadius: 18,
+              },
+            ]}
+          >
+            <Icon name="store" width={29} color={c.plum} />
+          </View>
+          <View style={s.fill}>
+            <Text style={ui.heading}>{seller.name}</Text>
+            <Text style={s.small}>{seller.area}, Lagos</Text>
+          </View>
         </View>
-      )}
-      <View style={ui.card}>
-        <Copy>“{p.review}”</Copy>
-        <Copy small>Fictional customer review</Copy>
+        <Copy>{seller.bio}</Copy>
+        <View style={[s.row, { flexWrap: "wrap" }]}>
+          <Rating m={m} target={target} />
+          <Text style={s.small}>· Sample store</Text>
+        </View>
       </View>
+      <View style={[s.row, s.line, { gap: 0 }]}>
+        {["Products", "Reviews", "About"].map((label) => (
+          <Action
+            key={label}
+            label={label}
+            selected={tab === label}
+            onPress={() => m.selectStoreTab(label)}
+            style={[
+              s.fill,
+              {
+                borderBottomWidth: 3,
+                borderBottomColor: tab === label ? c.plum : "transparent",
+              },
+            ]}
+          >
+            <Text
+              style={[
+                ui.label,
+                { fontSize: 14, color: tab === label ? c.plum : c.muted },
+              ]}
+            >
+              {label}
+            </Text>
+          </Action>
+        ))}
+      </View>
+      {tab === "Products" ? (
+        <Cards m={m} list={catalogue.filter((p) => p.seller === id)} />
+      ) : tab === "Reviews" ? (
+        <Reviews m={m} target={target} />
+      ) : (
+        <>
+          <Text style={ui.heading}>Opening hours</Text>
+          <Copy>
+            {id === 0
+              ? "Monday to Saturday · 9 am – 6 pm"
+              : "Monday to Friday · 8 am – 5 pm"}{" "}
+            WAT
+          </Copy>
+          <Text style={ui.heading}>Delivery</Text>
+          <Copy>
+            Ships from {seller.area}, Lagos in {seller.eta}. Delivery from{" "}
+            {money(seller.fee)}.
+          </Copy>
+          <Text style={ui.heading}>Returns</Text>
+          <Copy>
+            Request a return from My orders within 7 days of delivery. Select
+            the item and tell us what happened.
+          </Copy>
+          <Copy small>Fictional store information and policies.</Copy>
+        </>
+      )}
     </View>
   );
 }
@@ -171,20 +375,13 @@ export function Catalogue({
 }) {
   const r = m.route;
   if (r.page === "Product") return <Detail key={r.id} m={m} id={r.id} />;
-  if (r.page === "Merchant") {
-    const seller = sellers[r.id]!;
+  if (r.page === "All reviews")
     return (
       <View style={s.pad}>
-        <Title>{seller.name}</Title>
-        <Copy small>{seller.area}, Lagos · Sample merchant</Copy>
-        <Copy>{seller.bio}</Copy>
-        <Copy small>
-          Delivers in {seller.eta}. Delivery from {money(seller.fee)}.
-        </Copy>
-        <Cards m={m} list={catalogue.filter((p) => p.seller === r.id)} />
+        <Reviews m={m} target={r.target} all />
       </View>
     );
-  }
+  if (r.page === "Merchant") return <StoreProfile key={r.id} m={m} id={r.id} />;
   if (r.page === "Wishlist")
     return (
       <View style={s.pad}>

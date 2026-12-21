@@ -9,6 +9,7 @@ export default function Layout() {
       }}
     >
       <Stack.Screen name="index" options={{ title: "Pendoya" }} />
+      <Stack.Screen name="account" options={{ title: "Account" }} />
       <Stack.Screen name="preview" options={{ title: "Sample pet" }} />
       <Stack.Screen
         name="consumer"

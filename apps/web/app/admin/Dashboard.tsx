@@ -1,6 +1,8 @@
 "use client";
+import { Sidebar } from "../../ui/Sidebar";
+import { Reviews } from "../review-tools/Reviews";
 import { useState, useRef, type FormEvent } from "react";
-import { Logo, Icon, Button, theme } from "../../ui/Grove";
+import { Icon, Button, theme } from "../../ui/Grove";
 import {
   actions,
   decide,
@@ -15,9 +17,10 @@ import {
   type Role,
   type Application,
   type Decision,
-  type EventRecord,
   type Review,
 } from "./verification";
+import { Logistics } from "./DeliveryBoard";
+import { type Audit } from "./logistics";
 import "./admin.css";
 
 const counters = [
@@ -66,7 +69,7 @@ function Partner({ a }: { a: Application }) {
     </div>
   );
 }
-function History({ events }: { events: EventRecord[] }) {
+function History({ events }: { events: Audit[] }) {
   return (
     <div className="adHistory">
       {events.map((e, i) => (
@@ -100,7 +103,7 @@ function Detail({
 }: {
   a: Application;
   role: Role;
-  events: EventRecord[];
+  events: Audit[];
   submit: (r: Review) => string;
 }) {
   const allowed = actions(a, role);
@@ -279,9 +282,20 @@ function Detail({
     </div>
   );
 }
-export default function Dashboard() {
+export default function Dashboard({
+  initialLogistics,
+  initialReviews,
+  linked,
+}: {
+  initialLogistics: boolean;
+  initialReviews: boolean;
+  linked: boolean;
+}) {
+  const [logistics, showLogistics] = useState(initialLogistics);
+  const [generation, resetReviews] = useState(0);
+  const [reviews, setReviews] = useState(initialReviews);
   const [list, set] = useState(initial),
-    [events, record] = useState<EventRecord[]>([]);
+    [events, record] = useState<Audit[]>([]);
   const [role, assume] = useState<Role>("Super admin"),
     [audit, log] = useState(false),
     [id, open] = useState("");
@@ -300,6 +314,8 @@ export default function Dashboard() {
     );
   }
   function navigate(toLog: boolean) {
+    showLogistics(false);
+    setReviews(false);
     log(toLog);
     open("");
     tell("");
@@ -339,42 +355,59 @@ export default function Dashboard() {
   }
   return (
     <div className="grove ad" style={theme}>
-      <div className="adBar">
-        <div className="adWrap adBetween">
-          <Logo />
-          <nav aria-label="Admin">
-            <button
-              aria-current={!audit ? "page" : undefined}
-              onClick={() => navigate(false)}
-            >
-              <Icon name="check" />
-              Verification
-            </button>
-            <button
-              aria-current={audit ? "page" : undefined}
-              onClick={() => {
-                if (!current) previous.current = { id: "", y: 0 };
-                navigate(true);
-              }}
-            >
-              <Icon name="reset" />
-              Audit log
-            </button>
-          </nav>
-          <div className="adIdentity">
-            <span>
-              {reviewers[role]
-                .split(" ")
-                .map((w) => w[0])
-                .join("")}
-            </span>
-            <div>
-              {reviewers[role]}
-              <small>{role}</small>
-            </div>
+      <Sidebar title="Super admin">
+        <nav aria-label="Admin">
+          <button
+            aria-current={!logistics && !reviews && !audit ? "page" : undefined}
+            onClick={() => navigate(false)}
+          >
+            <Icon name="check" />
+            Verification
+          </button>
+          <button
+            aria-current={!logistics && !reviews && audit ? "page" : undefined}
+            onClick={() => {
+              if (!current) previous.current = { id: "", y: 0 };
+              navigate(true);
+            }}
+          >
+            <Icon name="reset" />
+            Audit log
+          </button>
+          <button
+            aria-current={reviews ? "page" : undefined}
+            onClick={() => {
+              navigate(false);
+              setReviews(true);
+            }}
+          >
+            <Icon name="chat" />
+            Reviews
+          </button>
+          <button
+            aria-current={logistics ? "page" : undefined}
+            onClick={() => {
+              navigate(false);
+              showLogistics(true);
+            }}
+          >
+            <Icon name="parcel" />
+            Logistics
+          </button>
+        </nav>
+        <div className="adIdentity">
+          <span>
+            {reviewers[role]
+              .split(" ")
+              .map((w) => w[0])
+              .join("")}
+          </span>
+          <div>
+            {reviewers[role]}
+            <small>{role}</small>
           </div>
         </div>
-      </div>
+      </Sidebar>
       <div className="adWrap">
         <div className="adTools adBetween">
           <small>Admin preview · Fictional data · 18 Dec 2026</small>
@@ -394,6 +427,7 @@ export default function Dashboard() {
             <button
               onClick={() => {
                 clear();
+                resetReviews((n) => n + 1);
                 set(initial);
                 record([]);
                 assume("Super admin");
@@ -406,188 +440,210 @@ export default function Dashboard() {
             </button>
           </div>
         </div>
-        {(current || audit) && (
-          <nav aria-label="Breadcrumb" className="adFlow adCrumb">
-            <button onClick={back}>
-              <Icon name="back" />
-              Back
-            </button>
-            <button onClick={() => navigate(false)}>Verification</button>
-            <Icon name="next" />
-            <span aria-current="page">{current?.id ?? "Audit log"}</span>
-          </nav>
-        )}
-        <div className="adTitle">
-          <h1 ref={heading} tabIndex={-1}>
-            {current
-              ? "Application review"
-              : audit
-                ? "Audit log"
-                : "Partner verification"}
-          </h1>
-          <p>
-            {current
-              ? "Check the submitted evidence before recording a decision."
-              : audit
-                ? "Decisions made in this preview session, newest first."
-                : "Review merchants, clinics and veterinarians before they join Pendoya."}
-          </p>
-        </div>
-        {message && (
-          <div className="adHint adBetween" role="status">
-            {message}
-            <button aria-label="Dismiss update" onClick={() => tell("")}>
-              <Icon name="close" />
-            </button>
-          </div>
-        )}
-        {current ? (
-          <Detail
-            key={current.id + role}
-            a={current}
-            role={role}
-            events={events.filter((e) => e.id === id)}
-            submit={commit}
+        <div hidden={!reviews}>
+          <Reviews
+            key={generation}
+            portal="admin"
+            linked={linked}
+            allowed={role === "Super admin"}
+            back={() => setReviews(false)}
           />
-        ) : audit ? (
-          <section className="adPanel adPad">
-            {events.length ? (
-              <History events={events} />
-            ) : (
-              <div className="adEmpty">
-                <Icon name="lock" />
-                <h2>No decisions yet</h2>
-                <p>
-                  Confirmed decisions will appear here until you reset or
-                  reload.
-                </p>
-                <Button onClick={() => navigate(false)}>
-                  View applications
-                </Button>
+        </div>
+        <div hidden={!logistics}>
+          <Logistics
+            key={generation}
+            role={role}
+            events={events}
+            record={(entry) => record((previous) => [entry, ...previous])}
+          />
+        </div>
+        {!logistics && !reviews && (
+          <>
+            {(current || audit) && (
+              <nav aria-label="Breadcrumb" className="adFlow adCrumb">
+                <button onClick={back}>
+                  <Icon name="back" />
+                  Back
+                </button>
+                <button onClick={() => navigate(false)}>Verification</button>
+                <Icon name="next" />
+                <span aria-current="page">{current?.id ?? "Audit log"}</span>
+              </nav>
+            )}
+            <div className="adTitle">
+              <h1 ref={heading} tabIndex={-1}>
+                {current
+                  ? "Application review"
+                  : audit
+                    ? "Audit log"
+                    : "Partner verification"}
+              </h1>
+              <p>
+                {current
+                  ? "Check the submitted evidence before recording a decision."
+                  : audit
+                    ? "Decisions made in this preview session, newest first."
+                    : "Review merchants, clinics and veterinarians before they join Pendoya."}
+              </p>
+            </div>
+            {message && (
+              <div className="adHint adBetween" role="status">
+                {message}
+                <button aria-label="Dismiss update" onClick={() => tell("")}>
+                  <Icon name="close" />
+                </button>
               </div>
             )}
-          </section>
-        ) : (
-          <>
-            <div className="adStats">
-              {counters.map(([state, label, icon]) => (
-                <button
-                  key={state}
-                  aria-pressed={status === state}
-                  onClick={() => {
-                    clear();
-                    choose(status === state ? "All" : state);
-                    tell("");
-                  }}
-                >
-                  <span>
-                    <Icon name={icon} />
-                  </span>
-                  <span>
-                    {label}
-                    <strong>
-                      {list.filter((a) => a.status === state).length}
-                    </strong>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <section className="adPanel" aria-label="Partner applications">
-              <div className="adFilters adBetween">
-                <h2>
-                  Applications <span aria-live="polite">{shown.length}</span>
-                </h2>
-                <div className="adSearch">
-                  <Icon name="search" />
-                  <input
-                    type="search"
-                    aria-label="Search applications"
-                    value={query}
-                    placeholder="Name, area or ID"
-                    onChange={(e) => search(e.target.value)}
-                  />
+            {current ? (
+              <Detail
+                key={current.id + role}
+                a={current}
+                role={role}
+                events={events.filter((e) => e.id === id)}
+                submit={commit}
+              />
+            ) : audit ? (
+              <section className="adPanel adPad">
+                {events.length ? (
+                  <History events={events} />
+                ) : (
+                  <div className="adEmpty">
+                    <Icon name="lock" />
+                    <h2>No decisions yet</h2>
+                    <p>
+                      Confirmed decisions will appear here until you reset or
+                      reload.
+                    </p>
+                    <Button onClick={() => navigate(false)}>
+                      View applications
+                    </Button>
+                  </div>
+                )}
+              </section>
+            ) : (
+              <>
+                <div className="adStats">
+                  {counters.map(([state, label, icon]) => (
+                    <button
+                      key={state}
+                      aria-pressed={status === state}
+                      onClick={() => {
+                        clear();
+                        choose(status === state ? "All" : state);
+                        tell("");
+                      }}
+                    >
+                      <span>
+                        <Icon name={icon} />
+                      </span>
+                      <span>
+                        {label}
+                        <strong>
+                          {list.filter((a) => a.status === state).length}
+                        </strong>
+                      </span>
+                    </button>
+                  ))}
                 </div>
-                <select
-                  aria-label="Partner type"
-                  value={kind}
-                  onChange={(e) => filter(e.target.value)}
-                >
-                  <option value="All">All types</option>
-                  {kinds.map((k) => (
-                    <option key={k}>{k}</option>
-                  ))}
-                </select>
-                <select
-                  aria-label="Application status"
-                  value={status}
-                  onChange={(e) => choose(e.target.value)}
-                >
-                  <option value="All">All statuses</option>
-                  {states.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </select>
-              </div>
-              {shown.length ? (
-                <table>
-                  <thead>
-                    <tr>
-                      {[
-                        "Applicant",
-                        "Type",
-                        "Submitted",
-                        "Status",
-                        "Action",
-                      ].map((t) => (
-                        <th key={t} scope="col">
-                          {t}
-                        </th>
+                <section className="adPanel" aria-label="Partner applications">
+                  <div className="adFilters adBetween">
+                    <h2>
+                      Applications{" "}
+                      <span aria-live="polite">{shown.length}</span>
+                    </h2>
+                    <div className="adSearch">
+                      <Icon name="search" />
+                      <input
+                        type="search"
+                        aria-label="Search applications"
+                        value={query}
+                        placeholder="Name, area or ID"
+                        onChange={(e) => search(e.target.value)}
+                      />
+                    </div>
+                    <select
+                      aria-label="Partner type"
+                      value={kind}
+                      onChange={(e) => filter(e.target.value)}
+                    >
+                      <option value="All">All types</option>
+                      {kinds.map((k) => (
+                        <option key={k}>{k}</option>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shown.map((a) => (
-                      <tr key={a.id}>
-                        <td>
-                          <Partner a={a} />
-                        </td>
-                        <td>{a.kind}</td>
-                        <td>{a.submitted}</td>
-                        <td>
-                          <Badge status={a.status} />
-                        </td>
-                        <td>
-                          <button
-                            id={a.id}
-                            aria-label={"View " + a.name}
-                            onClick={() => {
-                              previous.current = {
-                                y: window.scrollY,
-                                id: a.id,
-                              };
-                              open(a.id);
-                              tell("");
-                              top();
-                            }}
-                          >
-                            {actions(a, role).length ? "Review" : "View"}
-                            <Icon name="next" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <div className="adEmpty">
-                  <Icon name="search" />
-                  <h2>No matching applications</h2>
-                  <Button variant="secondary" onClick={clear}>
-                    Clear filters
-                  </Button>
-                </div>
-              )}
-            </section>
+                    </select>
+                    <select
+                      aria-label="Application status"
+                      value={status}
+                      onChange={(e) => choose(e.target.value)}
+                    >
+                      <option value="All">All statuses</option>
+                      {states.map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {shown.length ? (
+                    <table>
+                      <thead>
+                        <tr>
+                          {[
+                            "Applicant",
+                            "Type",
+                            "Submitted",
+                            "Status",
+                            "Action",
+                          ].map((t) => (
+                            <th key={t} scope="col">
+                              {t}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {shown.map((a) => (
+                          <tr key={a.id}>
+                            <td>
+                              <Partner a={a} />
+                            </td>
+                            <td>{a.kind}</td>
+                            <td>{a.submitted}</td>
+                            <td>
+                              <Badge status={a.status} />
+                            </td>
+                            <td>
+                              <button
+                                id={a.id}
+                                aria-label={"View " + a.name}
+                                onClick={() => {
+                                  previous.current = {
+                                    y: window.scrollY,
+                                    id: a.id,
+                                  };
+                                  open(a.id);
+                                  tell("");
+                                  top();
+                                }}
+                              >
+                                {actions(a, role).length ? "Review" : "View"}
+                                <Icon name="next" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  ) : (
+                    <div className="adEmpty">
+                      <Icon name="search" />
+                      <h2>No matching applications</h2>
+                      <Button variant="secondary" onClick={clear}>
+                        Clear filters
+                      </Button>
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
           </>
         )}
       </div>

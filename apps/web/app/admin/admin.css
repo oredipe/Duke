@@ -581,3 +581,55 @@ main:has(.ad) {
     padding-right: 16px;
   }
 }
+
+.logistics .logSummary {
+  padding: 12px 24px;
+  border-top: 1px solid var(--line);
+}
+.logistics .adTitle {
+  max-width: 100%;
+}
+.logistics .adBadge + small {
+  margin-top: 4px;
+}
+.logistics dialog label select {
+  width: 100%;
+}
+@media (max-width: 1190px) {
+  .adBar nav {
+    order: 3;
+    width: 100%;
+    margin-top: 12px;
+  }
+  .ad .adBar button {
+    flex: 1;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 640px) {
+  .adBar nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .ad .adBar button {
+    font-size: 14px;
+    padding: 0 3px;
+  }
+  .logistics .adFilters {
+    padding: 16px;
+  }
+  .logistics .adSearch,
+  .logistics .adFilters select {
+    width: 100%;
+  }
+  .logistics .adTitle {
+    margin-bottom: 0;
+  }
+  .logistics > .adBetween:first-child {
+    margin-bottom: 18px;
+  }
+  .logistics dialog {
+    padding: 16px;
+  }
+}

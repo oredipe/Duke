@@ -151,17 +151,17 @@
   top: 4px;
   bottom: 4px;
   left: 1%;
-  width: 23%;
+  width: 18%;
   border-radius: 36px;
   background: var(--peach);
   border: 1px solid var(--terracotta);
   box-sizing: border-box;
-  transform: translateX(calc(var(--tab) * 108.696%));
+  transform: translateX(calc(var(--tab) * 111.111%));
 }
 .grove .photoStage .Ripple button {
   flex-direction: column;
   gap: 2px;
-  font-size: 11px;
+  font-size: 10px;
   color: var(--plum);
 }
 .grove .photoStage .Ripple button[aria-current] {

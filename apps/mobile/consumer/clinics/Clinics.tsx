@@ -1,15 +1,19 @@
+import { Reviews } from "./Reviews";
 import { useState, useEffect } from "react";
-import { View, Text, ScrollView, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { colors as c } from "@duke/design";
 import { Button, Icon, ui } from "../../ui/Grove";
 import { Action, Copy, Input, SearchField, Toggle, s } from "../Kit";
+import { FilterButton } from "./Filters";
 import { Choice, money } from "../marketplace/ShopKit";
 import { milo, type Pet } from "../model";
 import {
+  score,
   checkBooking,
   clinics,
   dayLabel,
   findClinics,
+  defaults,
   permitted,
   slots,
   supports,
@@ -20,6 +24,7 @@ import {
 type Page =
   | "Clinics"
   | "Clinic details"
+  | "All reviews"
   | "Veterinarian"
   | "Choose a time"
   | "Visit details"
@@ -69,7 +74,8 @@ function ClinicName({ x }: { x: Clinic }) {
       <View style={[s.fill, { gap: 4 }]}>
         <Text style={[ui.heading, { fontSize: 17 }]}>{x.name}</Text>
         <Text style={s.small}>
-          {x.area} · ★ {x.rating} · Verified
+          {x.area} · ★ {score(x).average.toFixed(1)} ({score(x).count}) ·
+          Verified
         </Text>
       </View>
     </View>
@@ -86,21 +92,37 @@ const sample: Visit = {
   reason: "Annual check-up",
   status: "Completed",
 };
-export function useClinics(seed: boolean, top: () => void) {
-  const [page, setPage] = useState<Page>("Clinics");
-  const [visits, save] = useState<Visit[]>(seed ? [sample] : []);
+export function useClinics(seed: boolean, top: () => void, profile = false) {
+  const [page, setPage] = useState<Page>(
+    profile ? "Clinic details" : "Clinics",
+  );
+  const [reports, flag] = useState<string[]>([]);
+  const [visits, save] = useState<Visit[]>(
+    seed
+      ? [
+          {
+            ...sample,
+            id: 2,
+            date: dayLabel(1),
+            time: "09:00",
+            status: "Confirmed",
+            reason: "Routine check-up",
+          },
+          sample,
+        ]
+      : [],
+  );
   const [draft, set] = useState<Visit>({
     ...sample,
-    id: 2,
+    id: visits.length + 1,
     date: dayLabel(1),
     time: "",
     reason: "",
     status: "Confirmed",
   });
   const [query, search] = useState(""),
-    [mode, filter] = useState("All"),
-    [species, animal] = useState(""),
-    [low, budget] = useState(false),
+    [criteria, apply] = useState(defaults),
+    [review, write] = useState(""),
     [filters, expand] = useState(false);
   const [consent, agree] = useState(false),
     [expires, hold] = useState(0),
@@ -114,9 +136,11 @@ export function useClinics(seed: boolean, top: () => void) {
     agree(false);
     pay("Success");
     rate(0);
+    write("");
   }
   function back() {
     const parent: Partial<Record<Page, Page>> = {
+      "All reviews": "Clinic details",
       Veterinarian: "Clinic details",
       "Choose a time": "Veterinarian",
       "Visit details": "Choose a time",
@@ -132,6 +156,8 @@ export function useClinics(seed: boolean, top: () => void) {
     go(parent[page] ?? "Clinics");
   }
   return {
+    reports,
+    flag,
     page,
     go,
     back,
@@ -141,12 +167,10 @@ export function useClinics(seed: boolean, top: () => void) {
     set,
     query,
     search,
-    mode,
-    filter,
-    species,
-    animal,
-    low,
-    budget,
+    criteria,
+    apply,
+    review,
+    write,
     filters,
     expand,
     consent,
@@ -217,13 +241,10 @@ export function Clinics({
     set,
     query,
     search,
-    mode,
-    filter,
-    species,
-    animal,
-    low,
-    budget,
-    filters,
+    criteria,
+    apply,
+    review,
+    write,
     expand,
     consent,
     agree,
@@ -259,7 +280,7 @@ export function Clinics({
         days.indexOf(a.date) - days.indexOf(b.date) ||
         a.time.localeCompare(b.time),
     )[0];
-  const results = findClinics(query, mode, species, low);
+  const results = findClinics(query, criteria);
 
   const times = slots(x, v.date, visits);
   const eligible = pets.filter((p) => supports(x, p));
@@ -277,7 +298,7 @@ export function Clinics({
     set({
       id: visits.length + 1,
       clinic,
-      mode: clinic.modes.find((m) => m === mode) ?? clinic.modes[0],
+      mode: clinic.modes.find((m) => m === criteria.mode) ?? clinic.modes[0],
       date: days.find((d) => slots(clinic, d, visits).length) ?? days[0]!,
       time: "",
       reason: "",
@@ -288,9 +309,7 @@ export function Clinics({
   }
   function reset() {
     search("");
-    filter("All");
-    animal("");
-    budget(false);
+    apply(defaults);
     expand(false);
   }
   function checkout() {
@@ -317,61 +336,31 @@ export function Clinics({
       <Text style={ui.label}>Consultation fee · {money(x.fee)}</Text>
     </View>
   );
+  const reviews = (
+    <Reviews
+      key={page + x.name}
+      x={x}
+      all={page === "All reviews"}
+      open={() => go("All reviews")}
+      reports={care.reports}
+      report={(id) => care.flag((prev) => [...prev, id])}
+    />
+  );
   function content() {
     switch (page) {
       case "Clinics":
         return (
           <>
-            <SearchField
-              label="Search clinics, vets or areas"
-              value={query}
-              onChangeText={search}
-            />
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 7 }}
-              style={{ flexGrow: 0 }}
-            >
-              {["All", "In person", "Video"].map((m) => (
-                <Choice
-                  key={m}
-                  label={m}
-                  active={mode === m}
-                  press={() => filter(m)}
+            <View style={s.row}>
+              <View style={s.fill}>
+                <SearchField
+                  label="Search clinics or areas"
+                  value={query}
+                  onChangeText={search}
                 />
-              ))}
-              <Choice
-                label={
-                  filters
-                    ? "Hide filters"
-                    : "Filters" + (species || low ? " •" : "")
-                }
-                active={filters || !!species || low}
-                press={() => expand(!filters)}
-              />
-            </ScrollView>
-            {filters && (
-              <View style={styles.panel}>
-                <Heading>Pet type</Heading>
-                <View style={styles.wrap}>
-                  {["Dog", "Cat", "Rabbit"].map((a) => (
-                    <Choice
-                      key={a}
-                      label={a}
-                      active={species === a}
-                      press={() => animal(a === species ? "" : a)}
-                    />
-                  ))}
-                </View>
-                <Toggle
-                  label="Up to ₦10,000"
-                  on={low}
-                  toggle={() => budget(!low)}
-                />
-                <Action label="Clear filters" onPress={reset} />
               </View>
-            )}
+              <FilterButton care={care} />
+            </View>
             <Action
               label="My appointments"
               onPress={() => go("My appointments")}
@@ -471,6 +460,8 @@ export function Clinics({
             </Copy>
           </>
         );
+      case "All reviews":
+        return reviews;
       case "Clinic details":
       case "Veterinarian":
         return (
@@ -490,6 +481,7 @@ export function Clinics({
             <View style={ui.card}>
               <Text style={ui.title}>{x.vet}</Text>
               <Text style={styles.link}>DVM · {x.specialty}</Text>
+              <Copy small>Veterinarian rating · ★ {x.vetRating}</Copy>
               <Copy small>Registered veterinarian · Sample credentials</Copy>
               {page === "Veterinarian" && (
                 <Copy>
@@ -520,16 +512,14 @@ export function Clinics({
                 )}
               </>
             )}
-            <Button
-              label={
-                page === "Clinic details"
-                  ? "Choose veterinarian"
-                  : "View availability"
-              }
-              onPress={() =>
-                go(page === "Clinic details" ? "Veterinarian" : "Choose a time")
-              }
-            />
+            {page === "Clinic details" ? (
+              reviews
+            ) : (
+              <Button
+                label="View availability"
+                onPress={() => go("Choose a time")}
+              />
+            )}
           </>
         );
       case "Choose a time":
@@ -785,6 +775,7 @@ export function Clinics({
                 {v.stars && (
                   <Text style={ui.label}>Your rating · {v.stars}/5</Text>
                 )}
+                {!!v.review && <Copy>{v.review}</Copy>}
               </View>
             )}
             {permitted(v, pets, "Review") && (
@@ -852,11 +843,22 @@ export function Clinics({
                 />
               ))}
             </View>
+            <Input
+              label="Review (optional)"
+              lines={3}
+              value={review}
+              set={write}
+            />
+            <Copy small>
+              Share how the visit went. Leave out personal and medical details.
+              Only you can see this preview.
+            </Copy>
             <Button
               label="Submit rating"
               disabled={!stars}
               onPress={() => {
-                if (permitted(v, pets, "Review")) update({ stars });
+                if (permitted(v, pets, "Review"))
+                  update({ stars, review: review.trim() });
               }}
             />
           </>

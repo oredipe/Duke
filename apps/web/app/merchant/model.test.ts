@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   orders,
+  paymentStatus,
   advance,
   adjust,
   items,
@@ -19,13 +20,16 @@ function step(o: Order, note = "") {
 it("moves a paid order through packing, tracking and evidenced delivery", () => {
   const packed = step(step(paid));
   expect(packed.stage).toBe("Packed");
-  expect(() => step(packed)).toThrow(/tracking/);
-  const shipped = step(packed, "TR-1");
+  expect(() => step(packed, "TR-1")).toThrow(/Assign/);
+  const assigned = advance(packed, "Fulfilment", "assign", "Pendoya");
+  if ("error" in assigned) throw Error(assigned.error);
+  const shipped = step(assigned.value, assigned.value.pickup!);
+  expect(shipped.pickup).toBeUndefined();
   expect(() => step(shipped)).toThrow(/receipt/);
   const done = step(shipped, "Receipt 1");
   expect(done).toMatchObject({
     stage: "Delivered",
-    tracking: "TR-1",
+    tracking: "TEST-PP-1048-1",
     proof: "Receipt 1",
   });
   expect(total(done)).toBe(10500);
@@ -62,5 +66,57 @@ it("requires a stock reason and records nonnegative counts", () => {
   expect(adjust(item, "Fulfilment", "0", " ")).toHaveProperty("error");
   expect(adjust(item, "Fulfilment", "0", "Count")).toMatchObject({
     value: { stock: 0, history: ["4 → 0 · Count"] },
+  });
+});
+it("keeps unconfirmed orders on hold and restricts delivery updates", () => {
+  const pending = orders.find((o) => o.stage === "Awaiting payment")!;
+  expect(paymentStatus(pending)).toBe("Pending");
+  expect(() => step(pending)).toThrow();
+  expect(paymentStatus(paid)).toBe("Paid");
+  const shipped = orders.find((o) => o.stage === "Shipped")!;
+  expect(advance(shipped, "View only", "advance", "Receipt")).toHaveProperty(
+    "error",
+  );
+  expect(
+    advance({ ...shipped, shop: "Other" }, "Fulfilment", "advance", "Receipt"),
+  ).toHaveProperty("error");
+  expect(paymentStatus(step(shipped, "Receipt"))).toBe("Paid");
+});
+it("rejects busy riders, mismatched codes and stale pickup after reassignment", () => {
+  const packed = orders.find((o) => o.stage === "Packed")!;
+  const assign = (o: Order, r: string) => advance(o, "Fulfilment", "assign", r);
+  expect(assign(packed, "EO")).toHaveProperty("error");
+  const assigned = assign(packed, "Pendoya");
+  if ("error" in assigned) throw Error(assigned.error);
+  expect(() => step(assigned.value, "")).toThrow(/code/);
+  const next = assign(assigned.value, "AS");
+  if ("error" in next) throw Error(next.error);
+  expect(() => step(next.value, assigned.value.pickup!)).toThrow(/code/);
+  const shipped = step(next.value, next.value.pickup);
+  expect(assign(shipped, "Pendoya")).toHaveProperty("error");
+  expect(shipped.events[0]).toContain("Ari Smith");
+});
+it("restricts dispatch, pauses delays and keeps ineligible orders out", () => {
+  const packed = orders.find((o) => o.stage === "Packed")!;
+  for (const o of [
+    { ...packed, shop: "Other" },
+    { ...packed, request: "Refund" },
+    paid,
+    orders.find((o) => o.stage === "Awaiting payment")!,
+  ])
+    expect(advance(o, "Fulfilment", "assign", "Pendoya")).toHaveProperty(
+      "error",
+    );
+  expect(advance(packed, "View only", "assign", "Pendoya")).toHaveProperty(
+    "error",
+  );
+  const delayed = advance(packed, "Fulfilment", "delay", "Road closure");
+  if ("error" in delayed) throw Error(delayed.error);
+  expect(matches(delayed.value, "", "Delayed")).toBe(true);
+  expect(
+    advance(delayed.value, "Fulfilment", "assign", "Pendoya"),
+  ).toHaveProperty("error");
+  expect(advance(delayed.value, "Fulfilment", "resolve", "")).toMatchObject({
+    value: { issue: undefined },
   });
 });

@@ -7,7 +7,8 @@ export type Clinic = {
   address: string;
   species: string[];
   fee: number;
-  rating: string;
+  ratings: readonly [number, number, number, number, number]; // Five stars down to one
+  vetRating: string;
   vet: string;
   specialty: string;
   modes: [Mode, ...Mode[]];
@@ -22,7 +23,8 @@ export const clinics: Clinic[] = [
     address: "12 Clover Lane",
     species: ["Dog", "Cat"],
     fee: 12000,
-    rating: "4.9 (86)",
+    ratings: [79, 5, 2, 0, 0],
+    vetRating: "4.8 (43)",
     vet: "Dr Amara Bello",
     specialty: "General practice",
     modes: ["In person", "Video"],
@@ -36,7 +38,8 @@ export const clinics: Clinic[] = [
     address: "6 Pearl Walk",
     species: ["Cat", "Dog", "Rabbit"],
     fee: 8500,
-    rating: "4.8 (54)",
+    ratings: [45, 7, 2, 0, 0],
+    vetRating: "4.9 (31)",
     vet: "Dr Tobi Lawson",
     specialty: "Preventive care",
     modes: ["In person"],
@@ -50,7 +53,8 @@ export const clinics: Clinic[] = [
     address: "8 Fern Crescent",
     species: ["Cat"],
     fee: 15000,
-    rating: "4.9 (32)",
+    ratings: [29, 2, 1, 0, 0],
+    vetRating: "5.0 (18)",
     vet: "Dr Nneka Cole",
     specialty: "Feline medicine",
     modes: ["Video"],
@@ -59,21 +63,28 @@ export const clinics: Clinic[] = [
     hours: ["12:00", "16:30"],
   },
 ];
+export function score(x: Clinic) {
+  const count = x.ratings.reduce((a, b) => a + b, 0);
+  const points = x.ratings.reduce((sum, n, i) => sum + n * (5 - i), 0);
+  return { count, average: count ? Number((points / count).toFixed(1)) : 0 };
+}
 export const listed = (x: Clinic) => x.approved && x.active;
 export const supports = (x: Clinic, p: Pet) =>
   x.species.some((s) => s.toLowerCase() === p.species.trim().toLowerCase());
+export const defaults = { area: "", mode: "", species: "", fee: 0, rating: 0 };
+export type Criteria = typeof defaults;
 export function findClinics(
   query: string,
-  mode: string,
-  species: string,
-  low: boolean,
+  { area, mode, species, fee, rating }: Criteria,
 ) {
   return clinics.filter(
     (x) =>
       listed(x) &&
-      (!low || x.fee <= 10000) &&
+      (!fee || x.fee <= fee) &&
+      (!area || x.area === area) &&
+      (!rating || score(x).average >= rating) &&
       (!species || x.species.includes(species)) &&
-      (mode === "All" || x.modes.some((m) => m === mode)) &&
+      (!mode || x.modes.some((m) => m === mode)) &&
       [x.name, x.area, x.vet, x.specialty, x.address, "Lagos"]
         .join(" ")
         .toLowerCase()
@@ -107,6 +118,7 @@ export type Visit = {
     | "In progress"
     | "No-show";
   stars?: number;
+  review?: string;
 };
 export function slots(x: Clinic, date: string, visits: Visit[]) {
   if (!listed(x) || ![dayLabel(1), dayLabel(2), dayLabel(3)].includes(date))

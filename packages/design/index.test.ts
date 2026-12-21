@@ -52,6 +52,7 @@ it("limits the dock to destinations and sizes controls for touch", () => {
   expect(navigation.map(([, label]) => label)).toEqual([
     "Home",
     "Scan",
+    "Community",
     "Store",
     "Clinics",
   ]);
@@ -68,8 +69,9 @@ it("keeps denied access and urgent guidance distinct", () => {
   expect(feedback.Urgent.join(" ")).not.toMatch(/store|buy|shop/i);
 });
 
-it("only shows Create on Home", () => {
-  for (const [, tab] of navigation) expect(canCreate(tab)).toBe(tab === "Home");
+it("only shows Create in Community", () => {
+  for (const [, tab] of navigation)
+    expect(canCreate(tab)).toBe(tab === "Community");
 });
 it("separates profile and general settings", () =>
   expect(accountPaths).toEqual(["Edit profile", "Settings"]));

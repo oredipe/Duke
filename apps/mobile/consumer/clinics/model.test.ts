@@ -6,6 +6,7 @@ import {
   slots,
   dayLabel,
   findClinics,
+  defaults,
   checkBooking,
   permitted,
   type Visit,
@@ -23,9 +24,11 @@ const v: Visit = {
 };
 const end = Date.now() + 60000;
 it("filters listings and excludes inactive or unapproved clinics", () => {
-  expect(findClinics("lekki", "Video", "Dog", false)).toEqual([clinic]);
-  expect(findClinics("Yaba", "Video", "", false)).toEqual([]);
-  expect(findClinics("Fern", "In person", "", false)).toEqual([]);
+  expect(
+    findClinics("lekki", { ...defaults, mode: "Video", species: "Dog" }),
+  ).toEqual([clinic]);
+  expect(findClinics("Yaba", { ...defaults, mode: "Video" })).toEqual([]);
+  expect(findClinics("Fern", { ...defaults, mode: "In person" })).toEqual([]);
   expect(listed({ ...clinic, active: false })).toBe(false);
   expect(listed({ ...clinic, approved: false })).toBe(false);
 });
@@ -56,4 +59,13 @@ it("limits consultation and feedback actions to eligible participants", () => {
   const done = { ...v, status: "Completed" as const };
   expect(permitted(done, [milo], "Review")).toBe(true);
   expect(permitted({ ...done, stars: 5 }, [milo], "Review")).toBe(false);
+});
+
+it("combines area, fee and rating with search, including exact limits", () => {
+  const selected = { ...defaults, area: "Lekki", rating: 4.9, fee: 12000 };
+  expect(findClinics("Bello", selected)).toEqual([clinic]);
+  expect(findClinics("", { ...selected, fee: 10000 })).toEqual([]);
+  expect(findClinics("", { ...selected, area: "Yaba" })).toEqual([]);
+  expect(findClinics("", defaults)).toHaveLength(3);
+  expect(permitted({ ...v, status: "Completed" }, [], "Review")).toBe(false);
 });

@@ -36,6 +36,21 @@ export const type = {
 } as const;
 export const fonts = { heading: "Plus Jakarta Sans", body: "Inter" } as const;
 export const icons = {
+  community:
+    "M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20v-1a8 5 0 0 1 16 0v1M17 4a4 4 0 0 1 0 8m2 3q3 1 3 5",
+  person: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0",
+  calendar:
+    "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2",
+  records:
+    "M8 5H5Q3 5 3 7V20Q3 22 5 22H19Q21 22 21 20V7Q21 5 19 5H16M8 3H16V7H8ZM8 14h8m-4-4v8",
+  bank: "M2 8l10-5 10 5H2ZM5 11v7m5-7v7m4-7v7m5-7v7M2 21h20",
+  wallet: "M19 7V4L5 6Q2 6 2 9v9q0 2 2 2h16q2 0 2-2V9q0-2-2-2H4M22 11h-5a2.5 2.5 0 0 0 0 5h5M18 13.5h.2",
+  card: "M5 5h14q3 0 3 3v9q0 3-3 3H5q-3 0-3-3V8q0-3 3-3ZM2 10h20M6 15h4",
+  gear: "M9 4l1-2h4l1 2 2 1 2-.3 2 3.6-1.6 2.2v3L21 16l-2 3.4-2-.4-2 1-1 2h-4l-1-2-2-1-2 .4L3 16l1.6-2.5v-3L3 8.3l2-3.6L7 5ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z",
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3v.2",
+  moon: "M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z",
+  exit: "M10 3h8q2 0 2 2v14q0 2-2 2h-8M3 12h12M8 7l-5 5 5 5",
+  down: "M5 9l7 7 7-7",
   search: "M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0ZM15 15l6 6",
   cart: "M2 4h3l3 12h11l3-9H6M11 20a1 1 0 1 1-2 0a1 1 0 1 1 2 0M20 20a1 1 0 1 1-2 0a1 1 0 1 1 2 0",
   parcel: "M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M8 4l9 5",
@@ -73,6 +88,7 @@ export type IconName = keyof typeof icons;
 export const navigation = [
   ["home", "Home"],
   ["scan", "Scan"],
+  ["community", "Community"],
   ["store", "Store"],
   ["clinic", "Clinics"],
 ] as const;
@@ -122,5 +138,5 @@ export const settings = [
   "Accessibility",
 ] as const;
 export function canCreate(destination: Destination) {
-  return destination === "Home";
+  return destination === "Community";
 }

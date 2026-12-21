@@ -14,7 +14,8 @@ import cat from "../brand/assets/sofa.webp";
 import "./navigation.css";
 
 const scenes = {
-  Home: [garden, "Ada & Milo", "A little sunshine between walks."],
+  Home: [garden, "Milo", "Your next vet visit is tomorrow."],
+  Community: [garden, "Ada & Milo", "A little sunshine between walks."],
   Scan: [cat, "Visual screening", "Review a visible concern with your pet."],
   Store: [
     jump,
@@ -72,8 +73,8 @@ function Sample({ style }: { style: (typeof navStyles)[number] }) {
             src={picture}
           />
           <div className="scene" aria-live="polite">
-            <b>{tab === "Home" && post ? "You" : title}</b>
-            <span>{tab === "Home" && post ? post : caption}</span>
+            <b>{tab === "Community" && post ? "You" : title}</b>
+            <span>{tab === "Community" && post ? post : caption}</span>
           </div>
           <Navigation active={tab} select={select} style={style} />
         </div>
@@ -205,8 +206,8 @@ export default function NavigationReview() {
     <section id="navigation">
       <h2>Mobile navigation</h2>
       <p>
-        Try each tab. Use the plus on Home to post, or tap your photo to open
-        Account.
+        Try each tab. Use the plus in Community to post, or tap your photo to
+        open Account.
       </p>
       <div className="comparison">
         {navStyles.map((style) => (

@@ -7,6 +7,8 @@ import { samples, validate, publicPet, type Draft, type Pet } from "./model";
 
 export function Composer({
   initial,
+  count,
+  browse,
   pets,
   finish,
   save,
@@ -14,6 +16,8 @@ export function Composer({
   editing,
 }: {
   initial: Draft;
+  count: number;
+  browse?: (() => void) | undefined;
   pets: Pet[];
   finish: (draft: Draft) => void;
   save: (draft: Draft) => void;
@@ -43,7 +47,9 @@ export function Composer({
     busy = step === "Publishing";
   return (
     <View style={s.pad}>
-      <View style={[s.row, { justifyContent: "space-between" }]}>
+      <View
+        style={[s.row, { justifyContent: "space-between", flexWrap: "wrap" }]}
+      >
         {!busy && (
           <Action
             label={writing ? "Cancel" : "Back"}
@@ -54,11 +60,29 @@ export function Composer({
           {writing ? (editing ? "Edit post" : "New post") : step}
         </Text>
         {writing && !editing && (
-          <Action label="Save draft" onPress={() => save(d)} />
+          <Action
+            label="Save draft"
+            onPress={() =>
+              d.text.trim() || d.media.length
+                ? save(d)
+                : warn("Write something or choose a photo first.")
+            }
+          />
         )}
       </View>
       {writing ? (
         <>
+          {!editing &&
+            browse &&
+            !d.text &&
+            !d.media.length &&
+            d.pet === undefined && (
+              <Action
+                label={"Drafts (" + count + ")"}
+                onPress={browse}
+                style={[s.pill, { alignSelf: "flex-start" }]}
+              />
+            )}
           <Input
             label="What’s on your mind?"
             value={d.text}

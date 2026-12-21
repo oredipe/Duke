@@ -1,15 +1,22 @@
+import { Parcel } from "./Parcel";
+import { ParcelProgress } from "./ParcelProgress";
+import { MyOrders } from "./Orders";
+import { Delivery } from "./Delivery";
+import { PaymentOptions } from "./Payment";
+import { Prompt, Rate } from "./Rate";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { colors as c } from "@duke/design";
 import { Button, Icon, ui } from "../../ui/Grove";
-import { Action, Copy, Input, Title, Toggle, s } from "../Kit";
+import { Action, Copy, Title, Toggle, s } from "../Kit";
 import {
-  addresses,
+  addressLabel,
   key,
   product,
   price,
   sellers,
   stages,
+  deliveryProgress,
   returnLine,
   valid,
   type Line,
@@ -41,10 +48,19 @@ function Item({ line, changed }: { line: Line; changed: boolean }) {
 function Summary({ m, edit = false }: { m: Market; edit?: boolean }) {
   return (
     <>
-      {m.summary.groups.map((g) => {
+      {m.summary.groups.length > 1 && (
+        <Copy>
+          One payment, {m.summary.groups.length} separate deliveries. Each store
+          sends its own parcel.
+        </Copy>
+      )}
+      {m.summary.groups.map((g, i) => {
         const seller = sellers[g.seller]!;
         return (
           <View key={g.seller} style={ui.card}>
+            <Copy small>
+              Parcel {i + 1} of {m.summary.groups.length} · {seller.area}
+            </Copy>
             <Text style={ui.heading}>{seller.name}</Text>
             {g.lines.map((l) => {
               const p = product(l.id);
@@ -83,6 +99,7 @@ function Summary({ m, edit = false }: { m: Market; edit?: boolean }) {
               );
             })}
             <MoneyRow label={"Delivery · " + seller.eta} amount={g.fee} />
+            <MoneyRow label="Parcel total" amount={g.subtotal + g.fee} strong />
           </View>
         );
       })}
@@ -153,24 +170,6 @@ function ReturnForm({
     </View>
   );
 }
-function Review({ m, line }: { m: Market; line: Line }) {
-  const [open, show] = useState(false),
-    [text, set] = useState("");
-  if (m.reviews[line.id])
-    return <Copy small>Your review · {m.reviews[line.id]}</Copy>;
-  return open ? (
-    <>
-      <Input label="Sample review" value={text} set={set} lines={2} />
-      <Button
-        disabled={!text.trim()}
-        label="Save review"
-        onPress={() => m.review({ ...m.reviews, [line.id]: text.trim() })}
-      />
-    </>
-  ) : (
-    <Action label="Write a review" onPress={() => show(true)} />
-  );
-}
 function Tracking({
   m,
   order,
@@ -182,40 +181,33 @@ function Tracking({
   shipment: Shipment;
   index: number;
 }) {
-  const seller = sellers[g.seller]!,
-    delivered = stages[g.stage] === "Delivered";
+  const delivered = stages[g.stage] === "Delivered";
   function update(next: Shipment) {
     m.updateGroup(order, index, next);
   }
   return (
     <View style={ui.card}>
-      <Text style={ui.heading}>{seller.name}</Text>
-      <View style={s.row}>
-        {stages.map((stage, i) => (
-          <View
-            key={stage}
-            style={{
-              flex: 1,
-              height: 5,
-              borderRadius: 4,
-              backgroundColor: i <= g.stage ? c.plum : c.line,
-            }}
-          />
-        ))}
-      </View>
-      <Text style={ui.label}>{stages[g.stage]}</Text>
-      {!delivered && (
-        <Button
-          secondary
-          label={"Simulate " + stages[g.stage + 1]}
-          onPress={() => update({ ...g, stage: g.stage + 1 })}
-        />
-      )}
+      <ParcelProgress shipment={g} orderId={order.id} />
+      <Button
+        secondary={delivered}
+        label={
+          (delivered ? "Delivery timeline" : "Track parcel") + " " + (index + 1)
+        }
+        onPress={() =>
+          m.go({ page: "Track parcel", id: order.id, group: index })
+        }
+      />
       {g.lines.map((l) => {
         const request = g.returns[key(l)];
         return (
           <View key={key(l)} style={s.stack}>
             <Item line={l} changed={order.changed} />
+            {delivered && (
+              <Prompt
+                m={m}
+                purchase={{ order: order.id, group: index, line: l }}
+              />
+            )}
             {delivered &&
               (request ? (
                 <View
@@ -277,28 +269,31 @@ function Tracking({
                       })
                     }
                   />
-                  <Review m={m} line={l} />
                 </>
               ))}
           </View>
         );
       })}
+      {delivered && (
+        <Prompt m={m} purchase={{ order: order.id, group: index }} />
+      )}
       <MoneyRow label="Delivery" amount={g.fee} />
+      <MoneyRow label="Parcel total" amount={g.subtotal + g.fee} strong />
     </View>
   );
 }
 export function Checkout({ m }: { m: Market }) {
-  const r = m.route,
-    total = money(m.summary.total);
+  const r = m.route;
   switch (r.page) {
+    case "Rate purchase":
+      return <Rate m={m} purchase={r.purchase} />;
     case "Cart":
       return (
         <View style={s.pad}>
           {m.count ? (
             <>
               <Copy small>
-                Delivery estimate for {addresses[m.address]}. Each merchant
-                sends a separate parcel.
+                Delivery estimate for {addressLabel(m.address)}.
               </Copy>
               <Summary m={m} edit />
 
@@ -315,27 +310,12 @@ export function Checkout({ m }: { m: Market }) {
       );
     case "Delivery":
       return (
-        <View style={s.pad}>
-          <Title>Where should it go?</Title>
-          <Copy>Choose a fictional Lagos address.</Copy>
-          {addresses.map((a, i) => (
-            <Action
-              key={a}
-              label={a}
-              selected={m.address === i}
-              onPress={() => m.selectAddress(i)}
-              style={[
-                ui.card,
-                {
-                  backgroundColor: m.address === i ? c.subtle : c.surface,
-                  borderColor: m.address === i ? c.plum : c.line,
-                },
-              ]}
-            >
-              <Text style={[ui.body, s.fill]}>{a}</Text>
-              {m.address === i && <Icon name="check" />}
-            </Action>
-          ))}
+        <Delivery m={m}>
+          {m.summary.groups.length > 1 && (
+            <Text style={ui.label}>
+              {m.summary.groups.length} separate deliveries
+            </Text>
+          )}
           {m.summary.groups.map((g) => (
             <MoneyRow
               key={g.seller}
@@ -348,13 +328,13 @@ export function Checkout({ m }: { m: Market }) {
             label="Review order"
             onPress={() => m.go({ page: "Checkout" })}
           />
-        </View>
+        </Delivery>
       );
     case "Checkout":
       return (
         <View style={s.pad}>
           <Text style={ui.heading}>Delivery address</Text>
-          <Copy>{addresses[m.address]}</Copy>
+          <Copy>{addressLabel(m.address)}</Copy>
           <Action label="Change address" onPress={m.back} />
           <Summary m={m} />
 
@@ -371,12 +351,14 @@ export function Checkout({ m }: { m: Market }) {
               ? "Confirming payment"
               : m.status === "failed"
                 ? "Payment incomplete"
-                : "Sample payment"}
+                : "Payment method"}
           </Title>
-          <MoneyRow label="Total" amount={m.summary.total} strong />
-          <Copy small>
-            Preview only. No card details, charges or real orders.
-          </Copy>
+          {m.status === "ready" ? (
+            <PaymentOptions m={m} />
+          ) : (
+            <MoneyRow label={m.method} amount={m.summary.total} strong />
+          )}
+          <Copy small>Paystack preview only. No real payments or orders.</Copy>
           {m.status === "pending" ? (
             <>
               <Text accessibilityLiveRegion="polite" style={ui.body}>
@@ -403,79 +385,87 @@ export function Checkout({ m }: { m: Market }) {
               <Button label="Try again" onPress={() => m.setStatus("ready")} />
             </>
           ) : (
-            <>
-              <Button
-                label={"Simulate payment · " + total}
-                onPress={() => m.pay("pending")}
-              />
-              <Action label="Cancel payment" onPress={m.back} />
-            </>
+            <View style={s.stack}>
+              <MoneyRow label="Items" amount={m.summary.items} />
+              <MoneyRow label="Delivery" amount={m.summary.delivery} />
+            </View>
           )}
         </View>
       );
-    case "Confirmation":
+    case "Confirmation": {
+      const order = m.orders[0]!;
       return (
         <View style={s.pad}>
-          <Icon name="check" width={54} />
-          <Title>Payment confirmed</Title>
-          <Copy>
-            Sample order #{m.orders[0]!.id} · {money(m.orders[0]!.total)}
-          </Copy>
-          <Copy>
-            Each seller updates their own delivery. No products will be shipped.
+          <View style={[s.center, { gap: 10 }]}>
+            <View
+              style={[
+                s.center,
+                {
+                  width: 76,
+                  height: 76,
+                  borderRadius: 38,
+                  backgroundColor: c.blush,
+                },
+              ]}
+            >
+              <Icon name="check" width={40} />
+            </View>
+            <Title>Order placed</Title>
+            <Copy>Sample order #{order.id}</Copy>
+          </View>
+          <View style={ui.card}>
+            <Text style={ui.label}>{order.method}</Text>
+            <MoneyRow label={"Payment confirmed"} amount={order.total} strong />
+            <Copy>{addressLabel(order.address)}</Copy>
+            {order.groups.map((g) => (
+              <MoneyRow
+                key={g.seller}
+                label={sellers[g.seller]!.name + " · " + sellers[g.seller]!.eta}
+                amount={g.subtotal + g.fee}
+              />
+            ))}
+          </View>
+          <Copy small>
+            Preview only. No charges or deliveries will be made.
           </Copy>
           <Button
             label="Track order"
-            onPress={() => m.go({ page: "Order details", id: m.orders[0]!.id })}
+            onPress={() => m.go({ page: "Order details", id: order.id })}
           />
           <Action label="Continue shopping" onPress={m.home} />
         </View>
       );
+    }
     case "My orders":
-      return (
-        <View style={s.pad}>
-          {!m.orders.length && (
-            <>
-              <Title>No orders yet</Title>
-              <Button label="Browse products" onPress={m.home} />
-            </>
-          )}
-          {m.orders.map((o) => (
-            <Action
-              key={o.id}
-              label={"Order " + o.id}
-              style={ui.card}
-              onPress={() => m.go({ page: "Order details", id: o.id })}
-            >
-              <View style={[s.fill, s.stack]}>
-                <Text style={ui.heading}>Order #{o.id}</Text>
-                <Copy>{money(o.total)}</Copy>
-                {o.groups.map((g) => (
-                  <Copy small key={g.seller}>
-                    {sellers[g.seller]!.name} · {stages[g.stage]}
-                  </Copy>
-                ))}
-              </View>
-              <Icon name="next" />
-            </Action>
-          ))}
-        </View>
+      return <MyOrders m={m} />;
+    case "Track parcel": {
+      const o = m.orders.find((o) => o.id === r.id);
+      return o ? (
+        <Parcel key={o.id + "-" + r.group} m={m} order={o} index={r.group} />
+      ) : (
+        <Copy>Parcel unavailable.</Copy>
       );
+    }
     case "Order details":
     case "Request return": {
       const o = m.orders.find((o) => o.id === r.id);
       if (!o) return <Copy>Order unavailable.</Copy>;
+      const progress = deliveryProgress(o);
       if (r.page === "Request return")
         return <ReturnForm m={m} order={o} group={r.group} line={r.line} />;
       return (
         <View style={s.pad}>
           <Title>Order #{o.id}</Title>
-          <Copy>{addresses[o.address]}</Copy>
-          <Copy small>Sample seller updates. No live tracking.</Copy>
+          {progress && <Text style={ui.label}>{progress}</Text>}
+          <Copy>{addressLabel(o.address)}</Copy>
+          <Copy small>
+            Preview only. Share a code only when you receive its parcel.
+          </Copy>
           {o.groups.map((g, i) => (
             <Tracking key={g.seller} m={m} order={o} shipment={g} index={i} />
           ))}
-          <MoneyRow label="Originally paid" amount={o.total} strong />
+          <Copy>Paid · {o.method} · Paystack preview</Copy>
+          <MoneyRow label="Order total" amount={o.total} strong />
           <Button label="Back to store" onPress={m.home} />
         </View>
       );
@@ -487,7 +477,10 @@ export function Checkout({ m }: { m: Market }) {
 
 export function CheckoutBar({ m }: { m: Market }) {
   const page = m.route.page;
-  if (!m.count || (page !== "Cart" && page !== "Checkout")) return null;
+  const paying = page === "Payment" && m.status === "ready";
+
+  if (!m.count || (!paying && page !== "Cart" && page !== "Checkout"))
+    return null;
   const cart = page === "Cart";
   return (
     <View
@@ -508,9 +501,19 @@ export function CheckoutBar({ m }: { m: Market }) {
         <Text style={ui.heading}>{money(m.summary.total)}</Text>
       </View>
       <Button
-        label={cart ? "Choose delivery" : "Continue to payment"}
+        label={
+          paying
+            ? "Simulate payment"
+            : cart
+              ? "Choose delivery"
+              : "Continue to payment"
+        }
         disabled={!valid(m.cart)}
-        onPress={() => m.go({ page: cart ? "Delivery" : "Payment" })}
+        onPress={() =>
+          paying
+            ? m.pay("pending")
+            : m.go({ page: cart ? "Delivery" : "Payment" })
+        }
       />
     </View>
   );

@@ -15,10 +15,54 @@ export const sellers = [
     bio: "Thoughtful pieces for feeding, grooming and quiet afternoons.",
   },
 ] as const;
+export type Address = { street: string; area: string };
 export const addresses = [
-  "12 Sample Lane, Lekki, Lagos",
-  "8 Demo Close, Yaba, Lagos",
+  { street: "12 Sample Lane", area: "Lekki" },
+  { street: "8 Demo Close", area: "Yaba" },
 ] as const;
+const suggestions = [
+  { street: "24 Example Road", area: "Ikoyi" },
+  { street: "6 Sample Crescent", area: "Ikeja" },
+  { street: "9 Demo Avenue", area: "Lekki" },
+  { street: "14 Example Street", area: "Yaba" },
+];
+export const addressLabel = (a: Address) =>
+  [a.street, a.area, "Lagos"].join(", ");
+const clean = (s: string) => s.trim().replace(/\s+/g, " ");
+const searchable = (s: string) => clean(s.replace(/,/g, " ")).toLowerCase();
+export function makeAddress(street: string, area: string): Address | undefined {
+  const line = clean(street),
+    district = clean(area);
+  if (
+    line.length < 3 ||
+    line.length > 80 ||
+    !/[a-z]/i.test(line) ||
+    district.length < 2 ||
+    district.length > 80 ||
+    !/[a-z]/i.test(district)
+  )
+    return;
+  return { street: line, area: district };
+}
+export function savedMatch(saved: readonly Address[], next: Address) {
+  return saved.find(
+    (a) => searchable(addressLabel(a)) === searchable(addressLabel(next)),
+  );
+}
+export function findAddresses(
+  saved: readonly Address[],
+  query: string,
+  savedOnly = false,
+) {
+  const term = searchable(query);
+  const all = term && !savedOnly ? [...saved, ...suggestions] : saved;
+  const labels = all.map((a) => searchable(addressLabel(a)));
+  return all.filter(
+    (_, i) =>
+      labels.indexOf(labels[i]!) === i &&
+      term.split(" ").every((word) => labels[i]!.includes(word)),
+  );
+}
 export type Species = "Dogs" | "Cats" | "Other pets";
 export type Product = {
   id: number;
@@ -153,6 +197,18 @@ export const key = (l: Line) => l.id + "-" + l.variant;
 export function product(id: number) {
   return catalogue.find((p) => p.id === id)!;
 }
+export function productSelection(cart: Line[], p: Product, selected?: number) {
+  const variant =
+    selected ??
+    cart.find((line) => line.id === p.id)?.variant ??
+    Math.max(
+      0,
+      p.variants.findIndex((v) => v.stock > 0),
+    );
+  const quantity =
+    cart.find((line) => line.id === p.id && line.variant === variant)?.qty ?? 0;
+  return { variant, quantity };
+}
 export function price(l: Line, changed: boolean) {
   return product(l.id).variants[l.variant]!.price + (changed ? 500 : 0);
 }
@@ -178,12 +234,16 @@ export function change(cart: Line[], line: Line, delta: number) {
   return !next.length || valid(next) ? next : cart;
 }
 export const stages = [
-  "Paid",
-  "Accepted",
-  "Packed",
-  "Shipped",
+  "Order received",
+  "Order accepted",
+  "Preparing order",
+  "Rider assigned",
+  "Picked up",
+  "Out for delivery",
+  "Rider arrived",
   "Delivered",
 ] as const;
+export const deliveredStage = stages.indexOf("Delivered");
 export type ReturnStatus = "Return requested" | "Refund pending" | "Refunded";
 export type Shipment = {
   seller: number;
@@ -191,12 +251,14 @@ export type Shipment = {
   fee: number;
   subtotal: number;
   stage: number;
+  handoff?: { code: string; expires: number; attempts: number };
+  confirmedAt?: number;
   returns: Record<
     string,
     { reason: string; status: ReturnStatus; evidence: boolean }
   >;
 };
-export function quote(cart: Line[], address: number, changed = false) {
+export function quote(cart: Line[], address: Address, changed = false) {
   const groups: Shipment[] = [];
   sellers.forEach((s, i) => {
     const lines = cart.filter((l) => product(l.id).seller === i);
@@ -204,7 +266,9 @@ export function quote(cart: Line[], address: number, changed = false) {
       groups.push({
         seller: i,
         lines,
-        fee: s.fee + (address === i ? 0 : 500),
+        fee:
+          s.fee +
+          (address.area.toLowerCase() === s.area.toLowerCase() ? 0 : 500),
         subtotal: lines.reduce((a, l) => a + price(l, changed) * l.qty, 0),
         stage: 0,
         returns: {},
@@ -214,28 +278,51 @@ export function quote(cart: Line[], address: number, changed = false) {
     delivery = groups.reduce((a, g) => a + g.fee, 0);
   return { groups, items, delivery, total: items + delivery };
 }
+export const methods = ["Card", "Bank transfer", "USSD"] as const;
+export type Method = (typeof methods)[number];
+export type Outcome = "failed" | "pending" | "confirmed";
+export function ongoing(o: Order) {
+  return o.groups.some((g) => stages[g.stage] !== "Delivered");
+}
+export function deliveryProgress(o: Order) {
+  const count = o.groups.length;
+  if (count < 2) return null;
+  const delivered = o.groups.filter(
+    (g) => stages[g.stage] === "Delivered",
+  ).length;
+  return delivered + " of " + count + " delivered";
+}
 export type Order = ReturnType<typeof quote> & {
   id: number;
-  address: number;
+  address: Address;
+  method: Method;
   changed: boolean;
 };
 export function confirm(
   orders: Order[],
   id: number,
   cart: Line[],
-  address: number,
+  address: Address,
   changed: boolean,
-  outcome: "failed" | "pending" | "confirmed",
+  outcome: Outcome,
+  method: Method = "Card",
 ) {
   if (
+    !methods.includes(method) ||
     outcome !== "confirmed" ||
     !valid(cart) ||
-    !addresses[address] ||
+    !makeAddress(address.street, address.area) ||
     orders.some((o) => o.id === id)
   )
     return orders;
   return [
-    { id, address, changed, ...quote(cart, address, changed) },
+    {
+      id,
+      method,
+      address: { ...address },
+      changed,
+      ...quote(cart, address, changed),
+    },
     ...orders,
   ];
 }

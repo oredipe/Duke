@@ -1,0 +1,148 @@
+.grove:has(> aside.workspaceRail) {
+  padding-left: 244px;
+}
+.grove .workspaceRail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--plum);
+  color: white;
+  padding: 30px 16px 22px;
+  overflow: auto;
+  text-align: left;
+}
+.grove aside.workspaceRail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 244px;
+  z-index: 2;
+}
+.grove .workspaceRail .wordmark,
+.grove .workspaceMenu .wordmark {
+  font-size: 26px;
+  color: white;
+  margin: 0 10px;
+}
+.grove :is(.workspaceRail, .workspaceMenu) .wordmark svg {
+  color: var(--peach);
+  display: block;
+  width: 32px;
+}
+.grove .workspaceRail > p {
+  margin: 30px 14px 4px;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  font:
+    650 11px Inter,
+    system-ui;
+  color: var(--blush);
+}
+.grove .workspaceRail nav {
+  display: grid;
+  gap: 6px;
+}
+.grove .workspaceRail nav button {
+  color: white;
+  justify-content: flex-start;
+  border-radius: 14px;
+  min-height: 50px;
+  padding: 0 14px;
+  gap: 13px;
+  font-size: 15px;
+}
+.grove .workspaceRail nav button:hover:not(:disabled) {
+  background: #ffffff15;
+}
+.grove
+  .workspaceRail
+  nav
+  button:is([aria-current="page"], [aria-pressed="true"]):not(:disabled) {
+  background: var(--peach);
+  color: var(--ink);
+  font-weight: 700;
+}
+.grove .workspaceRail nav button span {
+  margin-left: auto;
+  background: var(--lilac);
+  color: var(--plum);
+  padding: 1px 8px;
+  border-radius: 15px;
+  font-size: 13px;
+}
+.grove .workspaceRail > nav + div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  border-top: 1px solid #ffffff35;
+  padding: 20px 5px 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: white;
+  text-align: left;
+}
+.grove .workspaceRail > nav + div > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--plum);
+  background: var(--lilac);
+}
+.grove .workspaceRail small {
+  display: block;
+  color: var(--lilac);
+  font-size: 12px;
+}
+.grove .workspaceMenu {
+  display: none;
+}
+.grove .workspaceMenu button,
+.grove .workspaceRail .workspaceClose {
+  color: white;
+  min-width: 48px;
+}
+.grove .workspaceRail .workspaceClose {
+  position: absolute;
+  right: 6px;
+  top: 22px;
+}
+.grove .workspaceRail button:focus-visible,
+.grove .workspaceMenu button:focus-visible {
+  outline-color: white;
+}
+.grove dialog.workspaceDrawer {
+  position: fixed;
+  margin: 0;
+  inset: 0 auto 0 0;
+  max-width: 94vw;
+  width: 290px;
+  max-height: 100dvh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: var(--plum);
+  padding: 0;
+}
+.grove dialog.workspaceDrawer::backdrop {
+  background: #21132880;
+}
+.workspaceDrawer .workspaceRail {
+  min-height: 100%;
+}
+@media (max-width: 1179px) {
+  .grove:has(> aside.workspaceRail) {
+    padding-left: 0;
+  }
+  .grove aside.workspaceRail {
+    display: none;
+  }
+  .grove .workspaceMenu {
+    display: flex;
+    align-items: center;
+    background: var(--plum);
+    padding: 8px 12px;
+  }
+}
