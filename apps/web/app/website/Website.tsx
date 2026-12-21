@@ -16,52 +16,46 @@ const features = [
     label: "Community",
     icon: "heart",
     title: "Share their happiest moments.",
-    body: "Post a photo, follow a favourite pet or explore a whole feed of tiny adventures. You can join the conversation even if you don’t have a pet.",
+    body: "Share a photo, follow favourite pets and join the conversation, even without a pet of your own.",
     photo: jump,
     alt: "A border collie leaping against a blue sky",
-    caption: "Ziggy’s first trip to the park",
-    detail: "Community post",
   },
   {
     label: "Pet scan",
     icon: "scan",
     title: "Take a closer look.",
-    body: "With your consent, AI-assisted screening will help describe visible concerns in a photo of your dog or cat. A screening report is informational and cannot diagnose your pet.",
+    body: "With your consent, AI can flag visible concerns in a dog or cat photo. Screening can’t diagnose your pet.",
     photo: flowers,
     alt: "A tabby cat among flowers",
-    caption: "Private until you choose to share",
-    detail: "Screening report",
   },
   {
     label: "Store",
     icon: "store",
     title: "Little finds for everyday play.",
-    body: "Browse toys, leads and beds from approved pet stores. Compare sizes, see who’s selling each item and check delivery costs before you pay.",
+    body: "Shop approved pet stores and compare sizes and delivery costs before you pay.",
     photo: rope,
     alt: "A peach and white knotted tug rope",
-    caption: "Citrus tug rope · ₦4,500",
-    detail: "Paw & Pine",
   },
   {
     label: "Clinics",
     icon: "clinic",
     title: "Make time for care.",
-    body: "Compare consultation fees and available times, choose a vet and book an in-person or video visit. You decide which reports to share.",
+    body: "Compare fees and book a video or in-person visit. You choose which reports to share.",
     photo: puppy,
     alt: "A corgi jumping outside",
-    caption: "In person · 30 minutes",
-    detail: "Sample appointment",
   },
 ] as const;
 const partners = [
   {
     label: "Pet store",
-    title: "Put your shop on the map.",
+    icon: "store",
+    action: "Preview store sign-up",
     text: "List your products, keep track of stock and manage orders from one place. We’ll ask for business registration and delivery details during verification.",
   },
   {
     label: "Veterinary clinic",
-    title: "Bring your team’s day into focus.",
+    icon: "clinic",
+    action: "Preview clinic sign-up",
     text: "Manage appointments, set consultation fees and coordinate your vets’ schedules. Clinics and individual veterinarians will need verification before accepting bookings.",
   },
 ] as const;
@@ -84,7 +78,7 @@ const questions = [
   ],
   [
     "How can my business join?",
-    "Select your business type under For partners to preview registration interest. Applications and document verification will open separately.",
+    "Under For partners, open the sign-up preview for your store or clinic. Applications and document verification will open separately.",
   ],
 ];
 function Interest({
@@ -176,13 +170,9 @@ function Interest({
 }
 export default function Website() {
   const [menu, toggle] = useState(false),
-    [active, choose] = useState(0),
-    [partner, switchPartner] = useState(0),
     [audience, set] = useState<Audience>();
   const modal = useRef<HTMLDialogElement>(null),
     trigger = useRef<HTMLButtonElement>(null);
-  const feature = features[active]!,
-    business = partners[partner]!;
   function open(value: Audience = "Pet lover") {
     toggle(false);
     set(value);
@@ -314,38 +304,29 @@ export default function Website() {
         <section id="features" className="wsFeatures">
           <div className="wsWrap">
             <h2>Life with pets, all in one place.</h2>
-            <div
-              className="wsOptions"
-              role="group"
-              aria-label="Explore features"
-            >
-              {features.map((f, i) => (
-                <button
-                  key={f.label}
-                  aria-pressed={i === active}
-                  onClick={() => choose(i)}
+            <div className="wsBento">
+              {features.map((feature) => (
+                <article
+                  key={feature.label}
+                  className={`wsTile wsTile-${feature.icon}`}
                 >
-                  <Icon name={f.icon} />
-                  {f.label}
-                </button>
+                  <div>
+                    <span className="wsTileLabel">
+                      <Icon name={feature.icon} />
+                      {feature.label}
+                    </span>
+                    <h3>{feature.title}</h3>
+                    <p>{feature.body}</p>
+                  </div>
+                  <div className="wsTileArt">
+                    <Image src={feature.photo} alt={feature.alt} unoptimized />
+                  </div>
+                </article>
               ))}
             </div>
-            <div className="wsShow" aria-live="polite" key={active}>
-              <div className="wsExample">
-                <Image src={feature.photo} alt={feature.alt} unoptimized />
-                <div>
-                  <small>{feature.detail} · Preview</small>
-                  <strong>{feature.caption}</strong>
-                </div>
-              </div>
-              <div className="wsStack">
-                <h3>{feature.title}</h3>
-                <p>{feature.body}</p>
-                <Button onClick={() => open()}>
-                  Join the waitlist <Icon name="next" />
-                </Button>
-              </div>
-            </div>
+            <Button onClick={() => open()}>
+              Join the waitlist <Icon name="next" />
+            </Button>
           </div>
         </section>
 
@@ -354,25 +335,25 @@ export default function Website() {
             <span className="wsEyebrow">For partners</span>
             <h2>Bring your pet business to Pendoya.</h2>
           </div>
-          <div className="wsStack">
-            <div className="wsOptions" role="group" aria-label="Partner type">
-              {partners.map((p, i) => (
-                <button
-                  key={p.label}
-                  aria-pressed={i === partner}
-                  onClick={() => switchPartner(i)}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-            <div className="wsStack" aria-live="polite">
-              <h3>{business.title}</h3>
-              <p>{business.text}</p>
-            </div>
-            <Button onClick={() => open(business.label)}>
-              Preview partner sign-up <Icon name="next" />
-            </Button>
+          <div className="wsPartnerList">
+            {partners.map((partner) => (
+              <article key={partner.label}>
+                <span>
+                  <Icon name={partner.icon} />
+                </span>
+                <div>
+                  <h3>
+                    {partner.label === "Pet store"
+                      ? "Pet stores"
+                      : "Veterinary clinics"}
+                  </h3>
+                  <p>{partner.text}</p>
+                  <button type="button" onClick={() => open(partner.label)}>
+                    {partner.action} <Icon name="next" />
+                  </button>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
 
