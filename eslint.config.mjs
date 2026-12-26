@@ -5,6 +5,7 @@ export default [
   {
     ignores: [
       "apps/web/public/pendoya-preview/**",
+      "site/out/**",
       "**/.next/**",
       "**/.expo/**",
       "**/dist/**",

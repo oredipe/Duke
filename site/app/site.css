@@ -1,0 +1,51 @@
+main:has(.notice) {
+  margin: 0 auto;
+  max-width: 46rem;
+  padding: clamp(20px, 5vw, 60px) 6%;
+}
+.notice.grove h1 {
+  font-size: clamp(36px, 6vw, 54px);
+  margin: 54px 0 10px;
+  line-height: 1.1;
+}
+.notice.grove h2 {
+  font-size: 24px;
+  margin: 34px 0 10px;
+}
+.notice p {
+  line-height: 1.7;
+}
+.notice.grove a {
+  display: inline;
+  background: none;
+  color: var(--plum);
+  border: 0;
+  padding: 0;
+  text-underline-offset: 4px;
+}
+.notice nav {
+  display: flex;
+  gap: 22px;
+  margin-top: 48px;
+}
+.notice nav a {
+  padding-block: 12px;
+}
+.ws .wsLegal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  align-items: center;
+}
+.ws .wsLegal small {
+  margin-right: auto;
+}
+.ws .wsPolicy a {
+  display: inline;
+  text-decoration: underline;
+  font-size: inherit;
+}
+.ws .wsTrap {
+  position: absolute;
+  left: -9999px;
+}

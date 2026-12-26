@@ -23,3 +23,7 @@ apps/web/next-env.d.ts
 supabase/.temp/
 supabase/.branches/
 /apps/web/public/pendoya-preview/
+/site/public/pendoya.jpg
+/site/public/*-LICENSE.txt
+/site/next-env.d.ts
+/site/out/

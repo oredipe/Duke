@@ -1,0 +1,95 @@
+{
+  "framework": null,
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/:path*",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; connect-src 'self'"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www[.]pendoya[.]com"
+        }
+      ],
+      "destination": "https://pendoya.com/",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www[.]pendoya[.]com"
+        }
+      ],
+      "destination": "https://pendoya.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "merchant[.]pendoya[.]com"
+        }
+      ],
+      "destination": "https://duke-git-codex-staging-orelans-projects.vercel.app/merchant",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "clinic[.]pendoya[.]com"
+        }
+      ],
+      "destination": "https://duke-git-codex-staging-orelans-projects.vercel.app/clinic",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "vet[.]pendoya[.]com"
+        }
+      ],
+      "destination": "https://duke-git-codex-staging-orelans-projects.vercel.app/vet",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin[.]pendoya[.]com"
+        }
+      ],
+      "destination": "https://duke-git-codex-staging-orelans-projects.vercel.app/admin",
+      "permanent": false
+    }
+  ]
+}

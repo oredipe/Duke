@@ -82,18 +82,55 @@ const questions = [
   ],
 ];
 function Interest({
+  publicSite,
   initial,
   close,
 }: {
+  publicSite: boolean;
   initial: Audience;
   close: () => void;
 }) {
   const [audience, set] = useState(initial),
     [error, warn] = useState(""),
     [done, finish] = useState(false);
-  function submit(e: FormEvent<HTMLFormElement>) {
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const data = new FormData(e.currentTarget);
+    if (busy) return;
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    const email = String(data.get("email") ?? "").trim();
+    if (publicSite) {
+      if (!form.reportValidity()) return;
+      setBusy(true);
+      try {
+        const response = await fetch("/api/waitlist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email,
+            audience,
+            consent: data.has("consent"),
+            website: data.get("website"),
+          }),
+          signal: AbortSignal.timeout(12000),
+        });
+        if (response.status === 204) finish(true);
+        else
+          warn(
+            response.status === 400
+              ? "Check your email and consent, then try again."
+              : "We couldn’t save your request. Please try again later.",
+          );
+      } catch {
+        warn(
+          "We couldn’t confirm your request. Check your connection and try again.",
+        );
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const message = validateInterest(
       String(data.get("email") ?? ""),
       data.has("consent"),
@@ -108,16 +145,28 @@ function Interest({
     <>
       <div className="wsRow">
         <Logo />
-        <button type="button" aria-label="Close preview" onClick={close}>
+        <button
+          type="button"
+          aria-label={publicSite ? "Close form" : "Close preview"}
+          onClick={close}
+        >
           <Icon name="close" />
         </button>
       </div>
       {done ? (
         <div className="wsStack" role="status">
-          <h2 id="wsTitle">Preview complete</h2>
+          <h2 id="wsTitle">
+            {publicSite ? "You’re on the list" : "Preview complete"}
+          </h2>
           <p>
-            {audience} · This is where your confirmation would appear. No email
-            was sent or saved, and you haven’t joined a live list.
+            {publicSite ? (
+              "We’ll send launch updates to your email. You can leave the list at any time."
+            ) : (
+              <>
+                {audience} · This is where your confirmation would appear. No
+                email was sent or saved, and you haven’t joined a live list.
+              </>
+            )}
           </p>
           <Button onClick={close}>Done</Button>
         </div>
@@ -133,11 +182,16 @@ function Interest({
               ? "Join the waitlist"
               : "Partner interest"}
           </h2>
-          <p>Try the form with a sample address. Sign-ups aren’t open yet.</p>
+          <p>
+            {publicSite
+              ? "Get an email when Pendoya is ready for you."
+              : "Try the form with a sample address. Sign-ups aren’t open yet."}
+          </p>
           <label>
             I’m interested as a
             <select
               aria-label="Interest type"
+              disabled={busy}
               value={audience}
               onChange={(e) => set(e.target.value as Audience)}
             >
@@ -147,28 +201,66 @@ function Interest({
             </select>
           </label>
           <label>
-            Sample email
+            {publicSite ? "Email address" : "Sample email"}
             <input
-              autoComplete="off"
+              autoComplete={publicSite ? "email" : "off"}
+              required={publicSite}
+              readOnly={busy}
               type="email"
               name="email"
-              defaultValue="milo@example.com"
-              maxLength={100}
+              defaultValue={publicSite ? "" : "milo@example.com"}
+              maxLength={publicSite ? 254 : 100}
             />
           </label>
           <label className="wsConsent">
-            <input type="checkbox" name="consent" />
-            I’d like to receive Pendoya launch updates by email.
+            <input
+              type="checkbox"
+              required={publicSite}
+              disabled={busy}
+              name="consent"
+            />
+            {publicSite
+              ? "I’m 18 or older and agree to receive Pendoya launch updates by email."
+              : "I’d like to receive Pendoya launch updates by email."}
           </label>
           {error && <p role="alert">{error}</p>}
-          <Button type="submit">Preview sign-up</Button>
-          <small>Demo only. Nothing is submitted or saved.</small>
+          {publicSite && (
+            <>
+              <input
+                name="website"
+                tabIndex={-1}
+                aria-hidden="true"
+                autoComplete="off"
+                className="wsTrap"
+              />
+              <small className="wsPolicy">
+                You can unsubscribe at any time. Read our{" "}
+                <a href="/privacy" target="_blank" rel="noopener">
+                  privacy notice
+                </a>{" "}
+                and{" "}
+                <a href="/terms" target="_blank" rel="noopener">
+                  terms
+                </a>
+                .
+              </small>
+            </>
+          )}
+          <Button busy={busy} type="submit">
+            {publicSite ? "Join the waitlist" : "Preview sign-up"}
+          </Button>
+          {!publicSite && (
+            <small>Demo only. Nothing is submitted or saved.</small>
+          )}
         </form>
       )}
     </>
   );
 }
-export default function Website() {
+export default function Website({
+  publicSite = false,
+  informational = false,
+}: { publicSite?: boolean; informational?: boolean } = {}) {
   const [menu, toggle] = useState(false),
     [audience, set] = useState<Audience>();
   const modal = useRef<HTMLDialogElement>(null),
@@ -208,8 +300,15 @@ export default function Website() {
             <a href="#about">About</a>
             <a href="#faq">FAQs</a>
           </nav>
-          <Button onClick={() => open()}>
-            Join the waitlist <Icon name="next" />
+          <Button
+            onClick={() =>
+              informational
+                ? document.getElementById("about")?.scrollIntoView()
+                : open()
+            }
+          >
+            {informational ? "About Pendoya" : "Join the waitlist"}{" "}
+            <Icon name="next" />
           </Button>
           <button
             ref={trigger}
@@ -234,7 +333,7 @@ export default function Website() {
           <div className="wsIntro">
             <span className="wsEyebrow">
               <span />
-              Prelaunch preview
+              {publicSite ? "Coming to Lagos" : "Prelaunch preview"}
             </span>
             <h1>
               More than
@@ -248,15 +347,24 @@ export default function Website() {
               </em>
             </h1>
             <p>
-              Meet fellow pet lovers, shop everyday essentials and connect with
-              veterinary professionals.
+              {informational
+                ? "We’re building a place to meet fellow pet lovers, find everyday essentials and plan vet visits."
+                : "Meet fellow pet lovers, shop everyday essentials and connect with veterinary professionals."}
             </p>
             <div className="wsActions">
-              <Button onClick={() => open()}>
-                Join the waitlist <Icon name="next" />
+              <Button
+                onClick={() =>
+                  informational
+                    ? document.getElementById("features")?.scrollIntoView()
+                    : open()
+                }
+              >
+                {informational ? "Explore features" : "Join the waitlist"}{" "}
+                <Icon name="next" />
               </Button>
               <a href="#partners">
-                Become a partner <Icon name="next" />
+                {informational ? "For partners" : "Become a partner"}{" "}
+                <Icon name="next" />
               </a>
             </div>
           </div>
@@ -324,8 +432,15 @@ export default function Website() {
                 </article>
               ))}
             </div>
-            <Button onClick={() => open()}>
-              Join the waitlist <Icon name="next" />
+            <Button
+              onClick={() =>
+                informational
+                  ? document.getElementById("faq")?.scrollIntoView()
+                  : open()
+              }
+            >
+              {informational ? "Read FAQs" : "Join the waitlist"}{" "}
+              <Icon name="next" />
             </Button>
           </div>
         </section>
@@ -348,9 +463,16 @@ export default function Website() {
                       : "Veterinary clinics"}
                   </h3>
                   <p>{partner.text}</p>
-                  <button type="button" onClick={() => open(partner.label)}>
-                    {partner.action} <Icon name="next" />
-                  </button>
+                  {!informational && (
+                    <button type="button" onClick={() => open(partner.label)}>
+                      {publicSite
+                        ? partner.icon === "store"
+                          ? "Join as a store"
+                          : "Join as a clinic"
+                        : partner.action}{" "}
+                      <Icon name="next" />
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -377,7 +499,13 @@ export default function Website() {
                   {q}
                   <Icon name="plus" />
                 </summary>
-                <p>{a}</p>
+                <p>
+                  {publicSite && q === "How can my business join?"
+                    ? informational
+                      ? "Store and clinic applications are closed while we build Pendoya. We’ll share details here when they open."
+                      : "Join the store or clinic waitlist under For partners. We’ll let you know when applications open."
+                    : a}
+                </p>
               </details>
             ))}
           </div>
@@ -395,7 +523,16 @@ export default function Website() {
             <a href="#top">Back to top ↑</a>
           </div>
           <div className="wsWrap">
-            <small>Development preview · No live sign-ups or downloads</small>
+            {publicSite ? (
+              <div className="wsLegal">
+                <small>Pendoya is a product of Doova Labs Limited.</small>
+                <a href="mailto:hello@pendoya.com">Contact</a>
+                <a href="/privacy">Privacy</a>
+                <a href="/terms">Terms</a>
+              </div>
+            ) : (
+              <small>Development preview · No live sign-ups or downloads</small>
+            )}
           </div>
         </footer>
         <dialog
@@ -404,7 +541,11 @@ export default function Website() {
           onClose={() => set(undefined)}
         >
           {audience && (
-            <Interest initial={audience} close={() => modal.current?.close()} />
+            <Interest
+              publicSite={publicSite}
+              initial={audience}
+              close={() => modal.current?.close()}
+            />
           )}
         </dialog>
       </div>
