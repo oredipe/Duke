@@ -1,11 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
-import { isStaging } from "./staging.mjs";
+import { isDemoRelease, isStaging } from "./staging.mjs";
 
-const out = resolve("public/pendoya-preview");
+const demo = process.argv.includes("--public-demo");
+if (demo && !isDemoRelease())
+  throw Error("Unapproved mobile demo build target");
+const out = resolve(demo ? "../../demo/dist" : "public/pendoya-preview");
 if (existsSync(out)) rmSync(out, { recursive: true });
-if (isStaging()) {
+if (demo || isStaging()) {
   console.log("Exporting the fictional Pendoya web preview");
   execFileSync(
     process.execPath,
@@ -23,7 +26,12 @@ if (isStaging()) {
       cwd: resolve("../mobile"),
       stdio: "inherit",
       env: {
-        ...process.env,
+        ...Object.fromEntries(
+          Object.entries(process.env).filter(
+            ([key]) => !key.startsWith("EXPO_PUBLIC_"),
+          ),
+        ),
+        EXPO_PUBLIC_MOBILE_DEMO: demo ? "1" : "",
         EXPO_NO_DOTENV: "1",
         EXPO_NO_TELEMETRY: "1",
         EXPO_OFFLINE: "1",

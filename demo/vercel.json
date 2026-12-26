@@ -1,0 +1,36 @@
+{
+  "framework": null,
+  "rewrites": [
+    {
+      "source": "/consumer",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/account",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+        }
+      ]
+    }
+  ],
+  "installCommand": "cd .. && npm ci --include=dev",
+  "buildCommand": "cd .. && npm run lint && npm run typecheck && npm test && cd apps/web && node build-mobile.mjs --public-demo",
+  "outputDirectory": "dist",
+  "ignoreCommand": "sh ignore.sh"
+}
