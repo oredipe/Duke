@@ -36,3 +36,24 @@ for (const name of [
 for (const name of ["api", "admin.html", "consumer.html", "merchant.html"]) {
   assert.ok(!existsSync("out/" + name), name);
 }
+
+// A release may link to staff portals, but must never publish their pages.
+const routing = JSON.parse(readFileSync("vercel.json", "utf8"));
+for (const portal of ["merchant", "clinic", "vet", "admin"]) {
+  assert.ok(
+    !existsSync("out/" + portal) && !existsSync("out/" + portal + ".html"),
+    portal,
+  );
+  const destination =
+    "https://duke-git-codex-staging-orelans-projects.vercel.app/" + portal;
+  const routes = routing.redirects.filter((rule) =>
+    rule.has?.some(
+      (condition) =>
+        condition.type === "host" &&
+        condition.value === portal + "[.]pendoya[.]com",
+    ),
+  );
+  assert.equal(routes.length, 1, portal);
+  assert.equal(routes[0].destination, destination);
+  assert.equal(routes[0].permanent, false);
+}
