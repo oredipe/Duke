@@ -26,7 +26,19 @@ export type Pet = {
   visible: boolean;
   showBreed: boolean;
 };
-export type Draft = { text: string; media: Attachment[]; pet?: number };
+export type Reply = {
+  id: number;
+  parent?: number;
+  author: string;
+  text: string;
+  liked?: boolean;
+};
+export type Draft = {
+  quoteId?: number;
+  text: string;
+  media: Attachment[];
+  pet?: number;
+};
 export type Post = Draft & {
   id: number;
   author: string;
@@ -35,7 +47,7 @@ export type Post = Draft & {
   saved?: boolean;
   hidden?: boolean;
   likes: number;
-  comments: string[];
+  comments: Reply[];
   topic?: string;
   postedAgo?: string;
   tags?: string[];
@@ -69,8 +81,22 @@ export const initialPosts: Post[] = [
     media: [],
     likes: 12,
     comments: [
-      "Ada Cole · We practised with a friend at the door. Short sessions helped.",
-      "Teni James · Ziggy goes to his mat now. We started with a quiet knock.",
+      {
+        id: 1,
+        author: "Ada Cole",
+        text: "We practised with a friend at the door. Short sessions helped.",
+      },
+      {
+        id: 3,
+        parent: 1,
+        author: "David & Max",
+        text: "Did you start with the bell or a knock?",
+      },
+      {
+        id: 2,
+        author: "Teni James",
+        text: "Ziggy goes to his mat now. We started with a quiet knock.",
+      },
     ],
   },
   {
@@ -82,7 +108,7 @@ export const initialPosts: Post[] = [
     text: "All four paws off the ground! First trip to the park with Ziggy.",
     media: [{ photo: "jump", alt: samples.jump }],
     likes: 24,
-    comments: ["Look at those ears!"],
+    comments: [{ id: 1, author: "Ada Cole", text: "Look at those ears!" }],
   },
   {
     id: 2,
@@ -141,7 +167,13 @@ export function publish(
   draft: Draft,
   id: number,
   editing: boolean,
+  blocked: string[] = [],
 ) {
+  if (
+    draft.quoteId !== undefined &&
+    (draft.quoteId === id || !quoteSource(posts, draft.quoteId, blocked))
+  )
+    return posts;
   if (validate(draft, pets)) return posts;
   const old = posts.find((p) => p.id === id);
   if (editing ? old?.author !== "me" : !!old) return posts;
@@ -154,7 +186,7 @@ export function postOptions(post: Post, following: string[]) {
   const common = [
     post.saved ? "Remove from saved" : "Save post",
     "Share",
-    "Copy link",
+    post.author === "me" ? "Copy text" : "Copy link",
   ] as const;
   if (post.author === "me")
     return [...common, "Edit post", "Delete post"] as const;
@@ -167,3 +199,62 @@ export function postOptions(post: Post, following: string[]) {
   ] as const;
 }
 export type Option = ReturnType<typeof postOptions>[number];
+
+export function quoteSource(posts: Post[], id: number, blocked: string[]) {
+  return posts.find(
+    (p) => p.id === id && !p.hidden && !blocked.includes(p.author),
+  );
+}
+
+// Parents precede children in storage. A blocked branch is omitted in its entirety.
+export function threadRows(post: Post, blocked: string[]) {
+  if (blocked.includes(post.author)) return [];
+  const children = new Map<number | undefined, Reply[]>();
+  for (const reply of post.comments) {
+    if (blocked.includes(reply.author)) continue;
+    const siblings = children.get(reply.parent) ?? [];
+    siblings.push(reply);
+    children.set(reply.parent, siblings);
+  }
+  const rows: { reply: Reply; parent?: Reply; depth: number }[] = [];
+  function visit(parent: Reply | undefined, depth: number) {
+    for (const reply of children.get(parent?.id) ?? []) {
+      rows.push({ reply, parent, depth });
+      visit(reply, depth + 1);
+    }
+  }
+  visit(undefined, 0);
+  return rows;
+}
+
+export function appendReply(
+  post: Post,
+  blocked: string[],
+  text: string,
+  parent?: number,
+) {
+  const clean = text.trim();
+  if (!clean || clean.length > 500 || blocked.includes(post.author))
+    return post;
+  if (
+    parent !== undefined &&
+    !threadRows(post, blocked).some((r) => r.reply.id === parent)
+  )
+    return post;
+  const id = post.comments.reduce((n, r) => Math.max(n, r.id), 0) + 1;
+  return {
+    ...post,
+    comments: [...post.comments, { id, author: "me", text: clean, parent }],
+  };
+}
+
+export function shareContent(post: Post) {
+  const text = post.text.trim() || post.media.map((m) => m.alt).join(" · ");
+  return post.author === "me"
+    ? { text, url: undefined }
+    : {
+        text,
+        url:
+          "https://demo.pendoya.com/consumer?preview=community&post=" + post.id,
+      };
+}

@@ -3,6 +3,7 @@ import {
   Animated,
   BackHandler,
   Clipboard,
+  Share,
   Platform,
   Pressable,
   ScrollView,
@@ -10,17 +11,24 @@ import {
   Text,
   View,
 } from "react-native";
-import * as Linking from "expo-linking";
+
 import { colors as c, type IconName } from "@duke/design";
 import { Icon, ui } from "../ui/Grove";
 import { Action, Avatar, Copy, s } from "./Kit";
-import { postOptions, type Option, type Post, type Photo } from "./model";
+import {
+  shareContent,
+  postOptions,
+  type Option,
+  type Post,
+  type Photo,
+} from "./model";
 
 const icons: Record<Option, IconName> = {
   "Save post": "bookmark",
   "Remove from saved": "check",
   Share: "share",
   "Copy link": "link",
+  "Copy text": "link",
   "Not interested": "hide",
   Unfollow: "unfollow",
   "Report post": "flag",
@@ -30,6 +38,8 @@ const icons: Record<Option, IconName> = {
 };
 export function PostSheet({
   post,
+  startSharing,
+  quote,
   following,
   author,
   photo,
@@ -39,6 +49,8 @@ export function PostSheet({
   done,
 }: {
   post: Post;
+  startSharing: boolean;
+  quote: () => void;
   following: string[];
   author: string;
   photo: Photo;
@@ -47,7 +59,7 @@ export function PostSheet({
   choose: (o: Option) => void;
   done: (text: string) => void;
 }) {
-  const [sharing, share] = useState(false),
+  const [sharing, share] = useState(startSharing),
     [fallback, setFallback] = useState("");
   const offset = useRef(new Animated.Value(reduce ? 0 : 100)).current;
   const panel = useRef<React.ComponentRef<typeof View>>(null);
@@ -95,29 +107,31 @@ export function PostSheet({
       previous?.focus({ preventScroll: true });
     };
   }, []);
-  async function copy() {
-    const link =
-      Platform.OS === "web"
-        ? window.location.origin + window.location.pathname + "#post-" + post.id
-        : Linking.createURL("/consumer", {
-            queryParams: { post: String(post.id) },
-          });
+  const { url, text } = shareContent(post);
+  const value = url ?? text;
+  async function send() {
     try {
-      if (Platform.OS === "web") await navigator.clipboard.writeText(link);
-      else Clipboard.setString(link);
+      if (Platform.OS === "web") await navigator.share({ text, url });
+      else await Share.share({ message: url ? text + "\n" + url : text });
+      if (panel.current) close();
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setFallback(value);
+    }
+  }
+  async function copy() {
+    try {
+      if (Platform.OS === "web") await navigator.clipboard.writeText(value);
+      else Clipboard.setString(value);
       if (panel.current)
-        done(
-          post.author === "me"
-            ? "Link copied. Open in this session only."
-            : "Local preview link copied.",
-        );
+        done(url ? "Demo post link copied." : "Post text copied.");
     } catch {
-      setFallback(link);
+      setFallback(value);
     }
   }
   function run(o: Option) {
     if (o === "Share") share(true);
-    else if (o === "Copy link") void copy();
+    else if (o === "Copy link" || o === "Copy text") void copy();
     else choose(o);
   }
   const options = postOptions(post, following);
@@ -165,29 +179,25 @@ export function PostSheet({
           <ScrollView keyboardShouldPersistTaps="handled">
             {sharing ? (
               <View style={s.stack}>
+                <Text numberOfLines={3} style={ui.body}>
+                  {text}
+                </Text>
                 <Copy small>
-                  Choose a fictional recipient to preview sharing. No messages
-                  will be sent.
+                  {url
+                    ? "The link opens the original sample post. Your session’s replies stay here."
+                    : "This post exists only in your session. Only your text or photo descriptions can be shared."}
                 </Copy>
-                {["Kemi", "Dayo"].map((person) => (
-                  <Action
-                    key={person}
-                    label={"Share with " + person}
-                    style={[
-                      s.line,
-                      { justifyContent: "flex-start", paddingVertical: 8 },
-                    ]}
-                    onPress={() =>
-                      done(
-                        "Sharing with " + person + " previewed. Nothing sent.",
-                      )
-                    }
-                  >
-                    <Avatar name={person} />
-                    <Text style={[s.fill, ui.label]}>{person}</Text>
-                    <Icon name="share" />
-                  </Action>
-                ))}
+                {!post.hidden && (
+                  <Action style={s.pill} label="Quote post" onPress={quote} />
+                )}
+                <Action
+                  label={url ? "Copy link" : "Copy text"}
+                  onPress={copy}
+                />
+                {(Platform.OS !== "web" ||
+                  typeof navigator.share === "function") && (
+                  <Action label="Share via…" onPress={send} />
+                )}
                 <Action label="Back to options" onPress={() => share(false)} />
               </View>
             ) : (
@@ -226,17 +236,6 @@ export function PostSheet({
                     </Action>
                   ))}
                 </View>
-                {!!fallback && (
-                  <View style={ui.card}>
-                    <Copy small>
-                      Clipboard access is off. Select the link to copy it
-                      manually.
-                    </Copy>
-                    <Text selectable style={ui.body}>
-                      {fallback}
-                    </Text>
-                  </View>
-                )}
                 {options.slice(3).map((o) => {
                   const danger =
                     o === "Block account" ||
@@ -272,6 +271,14 @@ export function PostSheet({
                   );
                 })}
               </>
+            )}
+            {!!fallback && (
+              <View style={ui.card}>
+                <Copy small>Select and copy manually.</Copy>
+                <Text selectable style={ui.body}>
+                  {fallback}
+                </Text>
+              </View>
             )}
           </ScrollView>
         </View>

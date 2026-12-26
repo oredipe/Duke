@@ -49,6 +49,7 @@ import type { Report } from "./screening";
 import { PostSheet } from "./PostSheet";
 import { router, useLocalSearchParams } from "expo-router";
 import { Welcome, type Entry } from "./Welcome";
+import { Conversation, Quote } from "./Conversation";
 import { Composer } from "./Composer";
 import {
   Action,
@@ -65,6 +66,8 @@ import {
 } from "./Kit";
 import {
   blank,
+  quoteSource,
+  threadRows,
   eligible,
   emptyPet,
   initialPosts,
@@ -434,7 +437,12 @@ function Session({
         ? []
         : pastPosts.map((p) =>
             p.id === 502
-              ? { ...p, comments: ["Teni James · " + sampleComment] }
+              ? {
+                  ...p,
+                  comments: [
+                    { id: 1, author: "Teni James", text: sampleComment },
+                  ],
+                }
               : p,
           )),
     ]),
@@ -457,7 +465,8 @@ function Session({
   }, [exploring]);
   const [author, view] = useState("me"),
     [id, focus] = useState(0),
-    [comment, reply] = useState(""),
+    [quoteId, setQuote] = useState<number>(),
+    [sharing, setSharing] = useState(false),
     [drafts, save] = useState<SavedDraft[]>(
       scene === "Drafts" ? sampleDrafts : [],
     ),
@@ -469,21 +478,20 @@ function Session({
   const [undo, setUndo] = useState<number>();
   const params = useLocalSearchParams<{ post?: string; "#"?: string }>();
   const target =
-    Platform.OS === "web"
+    params.post ??
+    (Platform.OS === "web"
       ? String(params["#"] ?? "").match(/^post-(\d+)$/)?.[1]
-      : params.post;
+      : undefined);
   useEffect(() => {
     if (!target) return;
     // Consume the link so opening the same post again triggers navigation.
-    router.setParams(
-      Platform.OS === "web" ? { "#": undefined } : { post: undefined },
-    );
+    router.setParams({ "#": undefined, post: undefined });
     sign(true);
     select("Community");
     focus(Number(target));
     setMenu(undefined);
     tell("");
-    reply("");
+
     stack(["Feed", "Post"]);
   }, [target]);
   useEffect(() => {
@@ -494,12 +502,16 @@ function Session({
     return () => clearTimeout(timer);
   }, [notice]);
 
+  const postHistory = useRef(new Map<number, number>());
   function open(next: Page) {
+    if (page === "Post") postHistory.current.set(pages.length, id);
     if (exploring) restoreGrid.current = true;
     tell("");
     stack([...pages, next]);
   }
   function back() {
+    if (pages.at(-2) === "Post")
+      focus(postHistory.current.get(pages.length - 1) ?? id);
     tell("");
     stack(pages.slice(0, -1));
     setFirst(false);
@@ -520,7 +532,8 @@ function Session({
   function create() {
     compose();
   }
-  function compose(id?: number) {
+  function compose(id?: number, source?: number) {
+    setQuote(source);
     chooseDraft(id);
     modify(undefined);
     open("Create");
@@ -619,9 +632,14 @@ function Session({
   function card(p: Post) {
     const tag = publicPet(pets, p.pet);
     const detail = page === "Post";
+    const count = threadRows(p, blocked).length;
+    const source =
+      p.quoteId === undefined
+        ? undefined
+        : quoteSource(posts, p.quoteId, blocked);
     function thread() {
       focus(p.id);
-      reply("");
+
       open("Post");
     }
     const shared = p.repostedBy ?? [],
@@ -654,6 +672,7 @@ function Session({
             icon="more"
             onPress={() => {
               tell("");
+              setSharing(false);
               setMenu(p.id);
             }}
           />
@@ -672,6 +691,18 @@ function Session({
             </Pressable>
           ))}
         <Carousel media={p.media} compact={!detail} />
+        {p.quoteId !== undefined && (
+          <Quote
+            source={source}
+            author={source && name(source.author)}
+            open={() => {
+              if (source) {
+                focus(source.id);
+                open("Post");
+              }
+            }}
+          />
+        )}
         {tag && (
           <Action
             label={"With " + tag.name}
@@ -682,14 +713,19 @@ function Session({
             }}
           />
         )}
-        <View style={[s.row, { justifyContent: "space-between" }]}>
+        <View
+          style={[
+            s.row,
+            { justifyContent: "space-between", gap: 0, flexWrap: "wrap" },
+          ]}
+        >
           {!detail && (
             <Action
-              label={`Open replies (${p.comments.length})`}
+              label={`Open replies (${count})`}
               icon="chat"
               onPress={thread}
             >
-              <Text style={ui.label}>{p.comments.length}</Text>
+              <Text style={ui.label}>{count}</Text>
             </Action>
           )}
           {p.author !== "me" && (
@@ -729,6 +765,15 @@ function Session({
           >
             <Text style={ui.label}>{p.likes + Number(!!p.liked)}</Text>
           </Action>
+          <Action
+            label="Share or quote post"
+            icon="share"
+            onPress={() => {
+              tell("");
+              setSharing(true);
+              setMenu(p.id);
+            }}
+          />
           <Action
             label={p.saved ? "Remove from saved" : "Save post"}
             selected={!!p.saved}
@@ -797,7 +842,7 @@ function Session({
           posts={all}
           post={(id) => {
             focus(id);
-            reply("");
+
             open("Post");
           }}
           manage={() => open("My pets")}
@@ -876,7 +921,7 @@ function Session({
             name={name}
             open={(postId) => {
               focus(postId);
-              reply("");
+
               open("Post");
             }}
             saved={() => open("Saved posts")}
@@ -946,14 +991,27 @@ function Session({
             remove={(id) => save(drafts.filter((x) => x.id !== id))}
           />
         );
-      case "Create":
+      case "Create": {
+        const initial = editing
+          ? {
+              text: editing.text,
+              pet: editing.pet,
+              media: editing.media,
+              quoteId: editing.quoteId,
+            }
+          : (drafts.find((x) => x.id === draftId)?.content ?? {
+              ...blank(),
+              quoteId,
+            });
+        const source =
+          initial.quoteId === undefined
+            ? undefined
+            : quoteSource(posts, initial.quoteId, blocked);
         return (
           <Composer
-            initial={
-              editing
-                ? { text: editing.text, pet: editing.pet, media: editing.media }
-                : (drafts.find((x) => x.id === draftId)?.content ?? blank())
-            }
+            initial={initial}
+            source={source}
+            author={source && name(source.author)}
             editing={!!editing}
             count={drafts.length}
             browse={
@@ -974,6 +1032,7 @@ function Session({
                 d,
                 editing?.id ?? Date.now(),
                 !!editing,
+                blocked,
               );
               if (next === posts) {
                 back();
@@ -986,6 +1045,7 @@ function Session({
             }}
           />
         );
+      }
       case "Saved posts": {
         const saved = all.filter((p) => p.saved);
         return saved.length ? (
@@ -1013,26 +1073,13 @@ function Session({
         return (
           <>
             {card(post)}
-            <View style={s.pad}>
-              <Text style={ui.heading}>Replies</Text>
-              {post.comments.length ? (
-                post.comments.map((x, i) => <Copy key={i}>{x}</Copy>)
-              ) : (
-                <Copy small>Be the first to reply.</Copy>
-              )}
-              <Input label="Add a reply" value={comment} set={reply} />
-              <Button
-                label="Send reply"
-                disabled={!comment.trim()}
-                onPress={() => {
-                  change({
-                    ...post,
-                    comments: [...post.comments, "You · " + comment.trim()],
-                  });
-                  reply("");
-                }}
-              />
-            </View>
+            <Conversation
+              key={post.id}
+              post={post}
+              blocked={blocked}
+              portrait={portrait}
+              change={change}
+            />
           </>
         );
       case "Delete post":
@@ -1103,7 +1150,7 @@ function Session({
                 stack(["Feed"]);
               } else if (item.post) {
                 focus(item.post);
-                reply("");
+
                 open("Post");
               } else if (item.actor) visit(item.actor);
               else if (appointment) {
@@ -1159,7 +1206,7 @@ function Session({
             }}
             showPost={(p) => {
               focus(p.id);
-              reply("");
+
               open(visitor ? "Public post" : "Post");
             }}
             visitor={visitor}
@@ -1855,6 +1902,11 @@ function Session({
       {selectedPost && (
         <PostSheet
           post={selectedPost}
+          startSharing={sharing}
+          quote={() => {
+            setMenu(undefined);
+            compose(undefined, selectedPost.id);
+          }}
           following={following}
           author={name(selectedPost.author)}
           photo={portrait(selectedPost.author)}

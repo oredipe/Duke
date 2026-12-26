@@ -1,6 +1,10 @@
 import { it, expect } from "vitest";
 import {
   blank,
+  appendReply,
+  threadRows,
+  quoteSource,
+  shareContent,
   eligible,
   initialPosts,
   milo,
@@ -58,7 +62,7 @@ it("limits edit and delete to own posts, including saved posts", () => {
   expect(postOptions({ ...other, author: "me" }, [])).toEqual([
     "Remove from saved",
     "Share",
-    "Copy link",
+    "Copy text",
     "Edit post",
     "Delete post",
   ]);
@@ -90,4 +94,44 @@ it("keeps the conversation intact when adding a photo to a text post", () => {
   const updated = publish(own, [], { ...draft, media }, 55, true);
   expect(updated[0]).toMatchObject({ text: draft.text, media });
   expect(publish(updated, [], blank(), 55, true)).toBe(updated);
+});
+
+it("orders nested replies by branch and filters blocked subthreads", () => {
+  const question = initialPosts[0]!;
+  const next = appendReply(question, [], "  Thanks! ", 3);
+  expect(threadRows(next, []).map((r) => [r.reply.id, r.depth])).toEqual([
+    [1, 0],
+    [3, 1],
+    [4, 2],
+    [2, 0],
+  ]);
+  expect(next.comments.at(-1)?.text).toBe("Thanks!");
+  expect(threadRows(next, ["Ada Cole"]).map((r) => r.reply.id)).toEqual([2]);
+  expect(appendReply(next, ["Ada Cole"], "Hi", 3)).toBe(next);
+  expect(appendReply(next, [question.author], "Hi")).toBe(next);
+  expect(appendReply(next, [], " ", 2)).toBe(next);
+  expect(appendReply(next, [], "Hi", 99)).toBe(next);
+});
+it("preserves a quoted reference but never copies inaccessible originals", () => {
+  const q = initialPosts[0]!;
+  const content = { ...draft, quoteId: q.id };
+  const next = publish(initialPosts, [], content, 91, false);
+  expect(next[0]?.quoteId).toBe(q.id);
+  expect(quoteSource(next, q.id, [q.author])).toBeUndefined();
+  expect(quoteSource([{ ...q, hidden: true }], q.id, [])).toBeUndefined();
+  expect(publish(initialPosts, [], content, 91, false, [q.author])).toBe(
+    initialPosts,
+  );
+  expect(publish([], [], content, 91, false)).toEqual([]);
+  expect(publish(next, [], { ...content, quoteId: 91 }, 91, true)).toBe(next);
+});
+it("shares a reusable sample URL but only text for session posts", () => {
+  const q = initialPosts[0]!;
+  expect(shareContent(q).url).toBe(
+    "https://demo.pendoya.com/consumer?preview=community&post=401",
+  );
+  expect(shareContent({ ...q, author: "me" })).toEqual({
+    text: q.text,
+    url: undefined,
+  });
 });

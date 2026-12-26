@@ -1,12 +1,22 @@
+import { Quote } from "./Conversation";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { Button, ui } from "../ui/Grove";
 import { colors as c } from "@duke/design";
 import { Action, Carousel, Copy, Input, Picker, s, Toggle } from "./Kit";
-import { samples, validate, publicPet, type Draft, type Pet } from "./model";
+import {
+  samples,
+  validate,
+  publicPet,
+  type Draft,
+  type Post,
+  type Pet,
+} from "./model";
 
 export function Composer({
   initial,
+  source,
+  author,
   count,
   browse,
   pets,
@@ -16,6 +26,8 @@ export function Composer({
   editing,
 }: {
   initial: Draft;
+  source?: Post;
+  author?: string;
   count: number;
   browse?: (() => void) | undefined;
   pets: Pet[];
@@ -58,7 +70,13 @@ export function Composer({
           />
         )}
         <Text accessibilityRole="header" style={ui.heading}>
-          {writing ? (editing ? "Edit post" : "New post") : step}
+          {writing
+            ? editing
+              ? "Edit post"
+              : d.quoteId !== undefined
+                ? "Quote post"
+                : "New post"
+            : step}
         </Text>
         {writing && !editing && (
           <Action
@@ -74,6 +92,7 @@ export function Composer({
       {writing ? (
         <>
           {!editing &&
+            d.quoteId === undefined &&
             browse &&
             !d.text &&
             !d.media.length &&
@@ -88,7 +107,11 @@ export function Composer({
             Ask a question or share a moment. Photos are optional.
           </Copy>
           <Input
-            label="What’s on your mind?"
+            label={
+              d.quoteId !== undefined
+                ? "Add your thoughts"
+                : "What’s on your mind?"
+            }
             value={d.text}
             set={(text) => set({ ...d, text })}
             lines={5}
@@ -174,6 +197,15 @@ export function Composer({
             </>
           )}
           {!photos && <Carousel compact media={d.media} />}
+          {d.quoteId !== undefined && (
+            <View>
+              <Quote source={source} author={author} />
+              <Action
+                label="Remove quote"
+                onPress={() => set({ ...d, quoteId: undefined })}
+              />
+            </View>
+          )}
           <Text style={ui.label}>Tag a pet · optional</Text>
           {pets
             .filter((p) => p.visible)
@@ -209,7 +241,10 @@ export function Composer({
           <Button
             label="Review post"
             onPress={() => {
-              const problem = validate(d, pets);
+              const problem =
+                d.quoteId !== undefined && !source
+                  ? "Remove the unavailable quote before posting."
+                  : validate(d, pets);
               warn(problem ?? "");
               if (!problem) go("Review");
             }}
@@ -220,6 +255,7 @@ export function Composer({
           <Copy>Public post · Only visible in this demo session.</Copy>
           {!!d.text && <Copy>{d.text}</Copy>}
           <Carousel media={d.media} />
+          {d.quoteId !== undefined && <Quote source={source} author={author} />}
           {selected && <Text style={ui.label}>With {selected.name}</Text>}
           {step === "Review" && (
             <Toggle
