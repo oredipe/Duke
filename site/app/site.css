@@ -31,15 +31,6 @@ main:has(.notice) {
 .notice nav a {
   padding-block: 12px;
 }
-.ws .wsLegal {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 24px;
-  align-items: center;
-}
-.ws .wsLegal small {
-  margin-right: auto;
-}
 .ws .wsPolicy a {
   display: inline;
   text-decoration: underline;

@@ -510,29 +510,82 @@ export default function Website({
             ))}
           </div>
         </section>
-        <footer>
-          <div className="wsWrap wsRow">
-            <a href="#top">
-              <Logo />
-            </a>
-            <nav aria-label="Footer">
-              <a href="#features">Explore Pendoya</a>
+        <section
+          id="contact"
+          className="wsContact"
+          aria-labelledby="contactTitle"
+        >
+          <h2 id="contactTitle">
+            What would make life with your pet a little easier?
+          </h2>
+          <a href="mailto:hello@pendoya.com">Contact us</a>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 1440 200"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient id="ridge" x2="0" y2="1">
+                <stop stopColor="#b7a5ce" stopOpacity=".75" />
+                <stop offset="1" stopColor="#ffe5d9" stopOpacity=".2" />
+              </linearGradient>
+              <linearGradient id="hills" x2="0" y2="1">
+                <stop stopColor="#d9cde5" />
+                <stop offset="1" stopColor="#fff8f3" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M0 48 Q260 165 640 125 T1030 99 C1190 92 1230 25 1440 10 V200 H0Z"
+              fill="url(#ridge)"
+            />
+            <path
+              d="M0 140 C320 168 656 42 939 78 S1280 149 1440 98 V200 H0Z"
+              fill="url(#hills)"
+              stroke="#ffffff52"
+            />
+            <path
+              d="M0 112 Q320 81 650 154 T1440 128 V201 H0Z"
+              fill="url(#hills)"
+              opacity=".72"
+            />
+          </svg>
+        </section>
+        <footer className="wsFooter">
+          <div className="wsWrap wsFooterGrid">
+            <div className="wsSignature">
+              <a href="#top" aria-label="Pendoya home">
+                <Logo />
+              </a>
+              <p>Pendoya is a product of Doova Labs Limited.</p>
+              <small>
+                © {new Date().getFullYear()} Doova Labs Limited. All rights
+                reserved.
+              </small>
+            </div>
+            <nav aria-label="Explore">
+              <h3>Explore</h3>
+              <a href="#features">Features</a>
               <a href="#partners">For partners</a>
               <a href="#faq">FAQs</a>
             </nav>
-            <a href="#top">Back to top ↑</a>
-          </div>
-          <div className="wsWrap">
-            {publicSite ? (
-              <div className="wsLegal">
-                <small>Pendoya is a product of Doova Labs Limited.</small>
-                <a href="mailto:hello@pendoya.com">Contact</a>
+            <nav aria-label="Company">
+              <h3>Company</h3>
+              <a href="#about">About us</a>
+              <a href="mailto:hello@pendoya.com">Contact us</a>
+              <a href="mailto:support@pendoya.com">Support</a>
+            </nav>
+            {publicSite && (
+              <nav aria-label="Legal">
+                <h3>Legal</h3>
                 <a href="/privacy">Privacy</a>
                 <a href="/terms">Terms</a>
-              </div>
-            ) : (
-              <small>Development preview · No live sign-ups or downloads</small>
+              </nav>
             )}
+            <div className="wsSocial">
+              <h3>Socials</h3>
+              <span>@pendoya</span>
+              <p>Coming soon on Instagram, TikTok and X.</p>
+            </div>
           </div>
         </footer>
         <dialog
