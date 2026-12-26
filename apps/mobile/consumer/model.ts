@@ -37,6 +37,7 @@ export type Post = Draft & {
   likes: number;
   comments: string[];
   topic?: string;
+  postedAgo?: string;
   tags?: string[];
   featured?: boolean;
 };
@@ -59,7 +60,22 @@ export const milo: Pet = {
 };
 export const initialPosts: Post[] = [
   {
+    id: 401,
+    author: "David & Max",
+    topic: "Dog training",
+    postedAgo: "2h",
+    tags: ["Dogs"],
+    text: "How did you teach your dog to stay calm when visitors arrive? Max starts barking as soon as the doorbell rings.",
+    media: [],
+    likes: 12,
+    comments: [
+      "Ada Cole · We practised with a friend at the door. Short sessions helped.",
+      "Teni James · Ziggy goes to his mat now. We started with a quiet knock.",
+    ],
+  },
+  {
     id: 1,
+    postedAgo: "4h",
     author: "Teni James",
     topic: "Outdoor adventures",
     tags: ["Dogs", "Adventures"],

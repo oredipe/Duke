@@ -347,7 +347,13 @@ export function Picker({
     </View>
   );
 }
-export function Carousel({ media }: { media: Attachment[] }) {
+export function Carousel({
+  media,
+  compact = false,
+}: {
+  media: Attachment[];
+  compact?: boolean;
+}) {
   const [index, set] = useState(0),
     current = media[index] ?? media[0];
   if (!current) return null;
@@ -356,16 +362,23 @@ export function Carousel({ media }: { media: Attachment[] }) {
       <View
         style={{
           width: "100%",
-          aspectRatio: ["garden", "jump", "sofa"].includes(current.photo)
-            ? 1.1
-            : 0.75,
+          overflow: "hidden",
+          borderRadius: 18,
+          aspectRatio: compact
+            ? 1.35
+            : ["garden", "jump", "sofa"].includes(current.photo)
+              ? 1.1
+              : 0.75,
         }}
       >
         <Image
           source={pictures[current.photo]}
           accessibilityLabel={current.alt}
           accessible
-          style={{ width: "100%", height: "100%", borderRadius: 20 }}
+          style={{
+            width: "100%",
+            height: compact && current.photo === "jump" ? "125%" : "100%",
+          }}
         />
       </View>
       {media.length > 1 && (

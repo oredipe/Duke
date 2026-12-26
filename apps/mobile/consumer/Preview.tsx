@@ -31,6 +31,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -528,6 +529,7 @@ function Session({
     return a === "me" ? user.name : a;
   }
   function portrait(a: string): Photo {
+    if (a === "David & Max") return "waves";
     return a === "me"
       ? user.photo
       : (samplePosts.find((p) => p.author === a)?.media[0]?.photo ?? "jump");
@@ -616,12 +618,21 @@ function Session({
   }
   function card(p: Post) {
     const tag = publicPet(pets, p.pet);
+    const detail = page === "Post";
+    function thread() {
+      focus(p.id);
+      reply("");
+      open("Post");
+    }
     const shared = p.repostedBy ?? [],
       reposted = shared.includes("me");
     return (
       <View
         key={p.id}
-        style={[s.line, { paddingHorizontal: 16, paddingVertical: 12, gap: 6 }]}
+        style={[
+          s.line,
+          { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 4, gap: 7 },
+        ]}
       >
         <View style={s.row}>
           <Action
@@ -632,7 +643,9 @@ function Session({
             <Avatar name={name(p.author)} photo={portrait(p.author)} />
             <View style={s.fill}>
               <Text style={ui.label}>{name(p.author)}</Text>
-              <Copy small>{p.topic ?? "Public"}</Copy>
+              <Copy small>
+                {[p.topic ?? "Public", p.postedAgo].filter(Boolean).join(" · ")}
+              </Copy>
             </View>
           </Action>
           {p.author !== "me" && followButton(p.author)}
@@ -645,8 +658,20 @@ function Session({
             }}
           />
         </View>
-        <Carousel media={p.media} />
-        {!!p.text && <Copy>{p.text}</Copy>}
+        {!!p.text &&
+          (detail ? (
+            <Copy>{p.text}</Copy>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={p.text}
+              accessibilityHint="Open replies"
+              onPress={thread}
+            >
+              <Copy>{p.text}</Copy>
+            </Pressable>
+          ))}
+        <Carousel media={p.media} compact={!detail} />
         {tag && (
           <Action
             label={"With " + tag.name}
@@ -657,16 +682,16 @@ function Session({
             }}
           />
         )}
-        <View style={s.row}>
-          <Action
-            label={p.liked ? "Unlike" : "Like"}
-            selected={!!p.liked}
-            icon={p.liked ? "heartFilled" : "heart"}
-            danger={p.liked}
-            onPress={() => change({ ...p, liked: !p.liked })}
-          >
-            <Text style={ui.label}>{p.likes + Number(!!p.liked)}</Text>
-          </Action>
+        <View style={[s.row, { justifyContent: "space-between" }]}>
+          {!detail && (
+            <Action
+              label={`Open replies (${p.comments.length})`}
+              icon="chat"
+              onPress={thread}
+            >
+              <Text style={ui.label}>{p.comments.length}</Text>
+            </Action>
+          )}
           {p.author !== "me" && (
             <Action
               label={reposted ? "Undo repost" : "Repost"}
@@ -691,23 +716,32 @@ function Session({
               <Text
                 style={[ui.label, { color: reposted ? c.terracotta : c.plum }]}
               >
-                {reposted ? "Reposted" : "Repost"}
+                {shared.length}
               </Text>
             </Action>
           )}
-          {page !== "Post" && (
-            <Action
-              label="Comments"
-              icon="chat"
-              onPress={() => {
-                focus(p.id);
-                reply("");
-                open("Post");
-              }}
-            >
-              <Text style={ui.label}>{p.comments.length}</Text>
-            </Action>
-          )}
+          <Action
+            label={p.liked ? "Unlike" : "Like"}
+            selected={!!p.liked}
+            icon={p.liked ? "heartFilled" : "heart"}
+            danger={p.liked}
+            onPress={() => change({ ...p, liked: !p.liked })}
+          >
+            <Text style={ui.label}>{p.likes + Number(!!p.liked)}</Text>
+          </Action>
+          <Action
+            label={p.saved ? "Remove from saved" : "Save post"}
+            selected={!!p.saved}
+            onPress={() =>
+              chooseOption(p, p.saved ? "Remove from saved" : "Save post")
+            }
+            style={{
+              borderRadius: 24,
+              backgroundColor: p.saved ? c.lilac : "transparent",
+            }}
+          >
+            <Icon name={p.saved ? "check" : "bookmark"} width={21} />
+          </Action>
         </View>
       </View>
     );
@@ -846,7 +880,6 @@ function Session({
               open("Post");
             }}
             saved={() => open("Saved posts")}
-            create={create}
           />
         ) : (
           <>
@@ -874,7 +907,6 @@ function Session({
                     setFilters(defaults);
                   }}
                 />
-                <Button secondary label="Create post" onPress={create} />
               </View>
             )}
           </>
@@ -982,15 +1014,15 @@ function Session({
           <>
             {card(post)}
             <View style={s.pad}>
-              <Text style={ui.heading}>Comments</Text>
+              <Text style={ui.heading}>Replies</Text>
               {post.comments.length ? (
                 post.comments.map((x, i) => <Copy key={i}>{x}</Copy>)
               ) : (
-                <Copy small>Be the first to comment.</Copy>
+                <Copy small>Be the first to reply.</Copy>
               )}
-              <Input label="Add a comment" value={comment} set={reply} />
+              <Input label="Add a reply" value={comment} set={reply} />
               <Button
-                label="Send comment"
+                label="Send reply"
                 disabled={!comment.trim()}
                 onPress={() => {
                   change({
@@ -1088,8 +1120,8 @@ function Session({
           <View style={s.pad}>
             <Avatar name={name(post.author)} photo={portrait(post.author)} />
             <Text style={ui.heading}>{name(post.author)}</Text>
+            {!!post.text && <Copy>{post.text}</Copy>}
             <Carousel media={post.media} />
-            <Copy>{post.text}</Copy>
             <Copy small>{post.likes + Number(!!post.liked)} likes</Copy>
           </View>
         ) : (
@@ -1553,6 +1585,8 @@ function Session({
         );
     }
   }
+  const showCreate =
+    signed && page === "Feed" && tab === "Community" && !shopPage && !carePage;
   if (demo && market.role !== "Buyer")
     return (
       <>
@@ -1592,7 +1626,7 @@ function Session({
           <View
             style={[
               s.row,
-              { paddingHorizontal: 10, paddingVertical: 5 },
+              { paddingRight: 10, paddingLeft: 20, paddingVertical: 5 },
               tab !== "Community" && {
                 paddingLeft: 20,
                 paddingVertical: 10,
@@ -1600,9 +1634,6 @@ function Session({
               },
             ]}
           >
-            {tab === "Community" && (
-              <Action label="Create post" icon="plus" onPress={create} />
-            )}
             <View style={s.fill}>
               {tab === "Home" ? (
                 <Logo />
@@ -1709,51 +1740,76 @@ function Session({
             />
           </View>
         )}
-        <ScrollView
-          ref={scroll}
-          scrollEventThrottle={16}
-          onScroll={
-            exploring
-              ? (e) => {
-                  if (!restoreGrid.current)
-                    gridOffset.current = Math.max(
-                      0,
-                      e.nativeEvent.contentOffset.y,
-                    );
-                }
-              : undefined
-          }
-          key={signed ? pages.length + page + tab : "entry"}
-          style={s.fill}
-          contentContainerStyle={{ flexGrow: 1 }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {signed ? (
-            content()
-          ) : (
-            <Welcome
-              screen={entry}
-              go={enter}
-              reduce={reduce}
-              start={(name) => {
-                sign(true);
-                if (!name && !seeded) {
-                  setPets([milo]);
-                  setReminders(examples);
-                }
+        <View style={s.fill}>
+          <ScrollView
+            ref={scroll}
+            scrollEventThrottle={16}
+            onScroll={
+              exploring
+                ? (e) => {
+                    if (!restoreGrid.current)
+                      gridOffset.current = Math.max(
+                        0,
+                        e.nativeEvent.contentOffset.y,
+                      );
+                  }
+                : undefined
+            }
+            key={signed ? pages.length + page + tab : "entry"}
+            style={s.fill}
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingBottom: showCreate ? 80 : 0,
+            }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {signed ? (
+              content()
+            ) : (
+              <Welcome
+                screen={entry}
+                go={enter}
+                reduce={reduce}
+                start={(name) => {
+                  sign(true);
+                  if (!name && !seeded) {
+                    setPets([milo]);
+                    setReminders(examples);
+                  }
 
-                if (name) {
-                  setPets([]);
-                  setUser(newProfile(name));
-                  update([...samplePosts]);
-                  setFirst(true);
-                  addPet();
-                }
-              }}
-            />
+                  if (name) {
+                    setPets([]);
+                    setUser(newProfile(name));
+                    update([...samplePosts]);
+                    setFirst(true);
+                    addPet();
+                  }
+                }}
+              />
+            )}
+          </ScrollView>
+          {showCreate && (
+            <Action
+              label="Create post"
+              onPress={create}
+              style={[
+                s.shadow,
+                {
+                  position: "absolute",
+                  right: 18,
+                  bottom: 12,
+                  width: 56,
+                  height: 56,
+                  borderRadius: 28,
+                  backgroundColor: c.terracotta,
+                },
+              ]}
+            >
+              <Icon name="plus" width={28} color={c.surface} />
+            </Action>
           )}
-        </ScrollView>
+        </View>
         {carePage &&
           (care.page === "Clinic details" || care.page === "All reviews") && (
             <View

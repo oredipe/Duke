@@ -43,7 +43,7 @@ it("removes private profile access and rejects unavailable tags", () => {
 });
 it("excludes blocked accounts even when followed", () => {
   expect(eligible(initialPosts, ["Ada Cole"], ["Ada Cole"])).toEqual([]);
-  expect(eligible(initialPosts, ["Ada Cole"])).toHaveLength(2);
+  expect(eligible(initialPosts, ["Ada Cole"])).toHaveLength(3);
 });
 it("limits edit and delete to own posts, including saved posts", () => {
   const other = { ...initialPosts[0]!, saved: true };
@@ -74,4 +74,20 @@ it("preserves a bookmark when editing and excludes blocked bookmarks", () => {
   expect(
     publish([{ ...saved, author: "me" }], [], draft, saved.id, true)[0]?.saved,
   ).toBe(true);
+});
+
+it("opens with a question and keeps its replies out of a blocked feed", () => {
+  const question = initialPosts[0]!;
+  expect(question.text).toContain("?");
+  expect(question.media).toEqual([]);
+  expect(question.comments.length).toBeGreaterThan(0);
+  expect(eligible(initialPosts, [question.author])).not.toContain(question);
+  expect(initialPosts[1]?.media.length).toBeGreaterThan(0);
+});
+it("keeps the conversation intact when adding a photo to a text post", () => {
+  const own = publish([], [], draft, 55, false);
+  const media = [{ photo: "jump" as const, alt: "Ziggy jumping" }];
+  const updated = publish(own, [], { ...draft, media }, 55, true);
+  expect(updated[0]).toMatchObject({ text: draft.text, media });
+  expect(publish(updated, [], blank(), 55, true)).toBe(updated);
 });

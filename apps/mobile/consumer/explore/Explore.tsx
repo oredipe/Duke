@@ -141,7 +141,6 @@ export function Explore({
   name,
   open,
   saved,
-  create,
 }: {
   results: Post[];
   filters: typeof defaults;
@@ -149,7 +148,6 @@ export function Explore({
   name: (a: string) => string;
   open: (id: number) => void;
   saved: () => void;
-  create: () => void;
 }) {
   const [sorting, show] = useState(false);
   const active = sorting || filters.sort !== defaults.sort;
@@ -274,7 +272,7 @@ export function Explore({
               ? "Try another name or topic, or clear your filters."
               : "Share a moment with the community."}
           </Copy>
-          {filtering ? (
+          {filtering && (
             <Button
               label="Clear filters"
               onPress={() => {
@@ -282,8 +280,6 @@ export function Explore({
                 setFilters(defaults);
               }}
             />
-          ) : (
-            <Button label="Create post" onPress={create} />
           )}
         </View>
       )}

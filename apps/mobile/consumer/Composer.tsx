@@ -26,6 +26,7 @@ export function Composer({
 }) {
   const [d, updateDraft] = useState(initial),
     [step, go] = useState<"Write" | "Review" | "Publishing" | "Retry">("Write"),
+    [photos, showPhotos] = useState(initial.media.length > 0),
     [fail, simulate] = useState(false),
     [error, warn] = useState("");
   function set(draft: Draft) {
@@ -83,72 +84,96 @@ export function Composer({
                 style={[s.pill, { alignSelf: "flex-start" }]}
               />
             )}
+          <Copy small>
+            Ask a question or share a moment. Photos are optional.
+          </Copy>
           <Input
             label="What’s on your mind?"
             value={d.text}
             set={(text) => set({ ...d, text })}
-            lines={3}
+            lines={5}
           />
-          <Text style={ui.label}>Sample gallery</Text>
-          <Picker
-            selected={d.media.map((m) => m.photo)}
-            choose={(photo) =>
-              set({
-                ...d,
-                media: d.media.some((m) => m.photo === photo)
-                  ? d.media.filter((m) => m.photo !== photo)
-                  : [...d.media, { photo, alt: samples[photo] }],
-              })
-            }
-          />
-          <View style={ui.row}>
-            <Button
-              secondary
-              label="Sample camera"
-              onPress={() =>
-                set({
-                  ...d,
-                  media: [
-                    ...d.media.filter((m) => m.photo !== "garden"),
-                    { photo: "garden", alt: samples.garden },
-                  ],
-                })
-              }
-            />
+          <View style={[s.row, { justifyContent: "space-between" }]}>
             <Action
-              label="Try denied access"
-              onPress={() =>
-                warn(
-                  "Camera access is off. Choose a sample photo or share text instead.",
-                )
-              }
-            />
+              label={photos ? "Hide photo tools" : "Add photos"}
+              icon="photo"
+              onPress={() => showPhotos(!photos)}
+              style={s.pill}
+            >
+              <Text style={[ui.label, { color: c.plum }]}>
+                {photos ? "Hide photo tools" : "Add photos"}
+                {d.media.length ? " (" + d.media.length + ")" : ""}
+              </Text>
+            </Action>
+            <Copy small>{d.text.length}/500</Copy>
           </View>
-          {d.media.map((m, i) => (
-            <View key={m.photo} style={s.stack}>
-              <Input
-                label={"Photo " + (i + 1) + " description"}
-                value={m.alt}
-                set={(alt) =>
+          {photos && (
+            <>
+              <Text style={ui.label}>Sample gallery</Text>
+              <Picker
+                selected={d.media.map((m) => m.photo)}
+                choose={(photo) =>
                   set({
                     ...d,
-                    media: d.media.map((a) => (a === m ? { ...a, alt } : a)),
+                    media: d.media.some((m) => m.photo === photo)
+                      ? d.media.filter((m) => m.photo !== photo)
+                      : [...d.media, { photo, alt: samples[photo] }],
                   })
                 }
               />
-              {i > 0 && (
-                <Action
-                  label={"Move photo " + (i + 1) + " earlier"}
-                  onPress={() => {
-                    const media = d.media.slice();
-                    media.splice(i, 1);
-                    media.splice(i - 1, 0, m);
-                    set({ ...d, media });
-                  }}
+              <View style={ui.row}>
+                <Button
+                  secondary
+                  label="Sample camera"
+                  onPress={() =>
+                    set({
+                      ...d,
+                      media: [
+                        ...d.media.filter((m) => m.photo !== "garden"),
+                        { photo: "garden", alt: samples.garden },
+                      ],
+                    })
+                  }
                 />
-              )}
-            </View>
-          ))}
+                <Action
+                  label="Try denied access"
+                  onPress={() =>
+                    warn(
+                      "Camera access is off. Choose a sample photo or share text instead.",
+                    )
+                  }
+                />
+              </View>
+              {d.media.map((m, i) => (
+                <View key={m.photo} style={s.stack}>
+                  <Input
+                    label={"Photo " + (i + 1) + " description"}
+                    value={m.alt}
+                    set={(alt) =>
+                      set({
+                        ...d,
+                        media: d.media.map((a) =>
+                          a === m ? { ...a, alt } : a,
+                        ),
+                      })
+                    }
+                  />
+                  {i > 0 && (
+                    <Action
+                      label={"Move photo " + (i + 1) + " earlier"}
+                      onPress={() => {
+                        const media = d.media.slice();
+                        media.splice(i, 1);
+                        media.splice(i - 1, 0, m);
+                        set({ ...d, media });
+                      }}
+                    />
+                  )}
+                </View>
+              ))}
+            </>
+          )}
+          {!photos && <Carousel compact media={d.media} />}
           <Text style={ui.label}>Tag a pet · optional</Text>
           {pets
             .filter((p) => p.visible)
@@ -192,9 +217,9 @@ export function Composer({
         </>
       ) : (
         <>
-          <Copy>Public · Anyone can see this post.</Copy>
+          <Copy>Public post · Only visible in this demo session.</Copy>
+          {!!d.text && <Copy>{d.text}</Copy>}
           <Carousel media={d.media} />
-          <Copy>{d.text}</Copy>
           {selected && <Text style={ui.label}>With {selected.name}</Text>}
           {step === "Review" && (
             <Toggle
