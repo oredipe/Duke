@@ -1,3 +1,11 @@
+import { BrowseGroups, GroupHeader, SuggestGroup } from "./CommunityViews";
+import {
+  directory,
+  discussions,
+  canPost,
+  type GroupName,
+  type Suggestion,
+} from "./communities";
 import { deliveryUpdates } from "./marketplace/tracking";
 import { HomeOrders } from "./marketplace/Orders";
 import { ReviewDesk, DemoRoles } from "./marketplace/ReviewDesk";
@@ -264,6 +272,9 @@ export default function Preview() {
 }
 type Page =
   | "Feed"
+  | "Communities"
+  | "Community details"
+  | "Suggest a community"
   | "Screening"
   | "My pets"
   | "Health records"
@@ -450,6 +461,11 @@ function Session({
     [following, follow] = useState<string[]>([]),
     [mode, filter] = useState(scene === "Explore" ? "Explore" : "For You"),
     [filters, setFilters] = useState(defaults);
+  const [group, setGroup] = useState<(typeof directory)[number]>(directory[0]);
+  const [joined, setJoined] = useState<GroupName[]>([]);
+  const [query, searchGroups] = useState("");
+  const [ideas, setIdeas] = useState<Suggestion[]>([]);
+  const [destination, setDestination] = useState<GroupName>();
   const exploring =
     page === "Feed" && tab === "Community" && mode === "Explore";
   const gridOffset = useRef(0);
@@ -532,7 +548,8 @@ function Session({
   function create() {
     compose();
   }
-  function compose(id?: number, source?: number) {
+  function compose(id?: number, source?: number, target?: GroupName) {
+    setDestination(target);
     setQuote(source);
     chooseDraft(id);
     modify(undefined);
@@ -662,7 +679,9 @@ function Session({
             <View style={s.fill}>
               <Text style={ui.label}>{name(p.author)}</Text>
               <Copy small>
-                {[p.topic ?? "Public", p.postedAgo].filter(Boolean).join(" · ")}
+                {[p.group ?? p.topic ?? "Public", p.postedAgo]
+                  .filter(Boolean)
+                  .join(" · ")}
               </Copy>
             </View>
           </Action>
@@ -913,6 +932,18 @@ function Session({
             />
           ))}
         </View>
+        <Action
+          label="Browse communities"
+          onPress={() => open("Communities")}
+          style={[s.line, { paddingHorizontal: 18, backgroundColor: c.ivory }]}
+        >
+          <Icon name="paw" color={c.terracotta} width={20} />
+          <Text style={[ui.label, s.fill, { color: c.plum }]}>
+            Browse communities
+          </Text>
+          {joined.length > 0 && <Copy small>{joined.length} joined</Copy>}
+          <Icon name="next" color={c.plum} />
+        </Action>
         {mode === "Explore" ? (
           <Explore
             results={visible}
@@ -961,6 +992,59 @@ function Session({
   }
   function content() {
     switch (page) {
+      case "Communities":
+        return (
+          <BrowseGroups
+            joined={joined}
+            query={query}
+            search={searchGroups}
+            choose={(g) => {
+              setGroup(g);
+              open("Community details");
+            }}
+            suggest={() => open("Suggest a community")}
+            ideas={ideas}
+          />
+        );
+      case "Suggest a community":
+        return (
+          <SuggestGroup
+            ideas={ideas}
+            save={(idea) => {
+              setIdeas([...ideas, idea]);
+              searchGroups("");
+              back();
+              tell("Suggestion saved for this session.");
+            }}
+          />
+        );
+      case "Community details": {
+        const member = joined.includes(group.name);
+        const list = discussions(posts, group, blocked);
+        return (
+          <>
+            <GroupHeader
+              group={group}
+              joined={member}
+              toggle={() =>
+                setJoined(
+                  member
+                    ? joined.filter((n) => n !== group.name)
+                    : [...joined, group.name],
+                )
+              }
+              create={() => compose(undefined, undefined, group.name)}
+            />
+            {list.length ? (
+              list.map(card)
+            ) : (
+              <View style={s.pad}>
+                <Copy>No discussions to show yet.</Copy>
+              </View>
+            )}
+          </>
+        );
+      }
       case "Feed":
         return feed();
       case "Screening":
@@ -995,14 +1079,27 @@ function Session({
         const initial = editing
           ? {
               text: editing.text,
+              group: editing.group,
               pet: editing.pet,
               media: editing.media,
               quoteId: editing.quoteId,
             }
           : (drafts.find((x) => x.id === draftId)?.content ?? {
               ...blank(),
+              group: destination,
               quoteId,
             });
+        if (!canPost(initial.group, joined))
+          return (
+            <View style={s.pad}>
+              <Title>Join to post</Title>
+              <Copy>
+                Join {initial.group} to publish here. Your saved content is
+                unchanged.
+              </Copy>
+              <Button label="Go back" onPress={back} />
+            </View>
+          );
         const source =
           initial.quoteId === undefined
             ? undefined
@@ -1026,6 +1123,7 @@ function Session({
               community("Draft saved for this session.");
             }}
             finish={(d) => {
+              if (!canPost(d.group, joined)) return;
               const next = publish(
                 posts,
                 pets,
@@ -1041,6 +1139,15 @@ function Session({
               }
               update(next);
               if (!editing) save(drafts.filter((x) => x.id !== draftId));
+              if (
+                d.group &&
+                pages.at(-2) === "Community details" &&
+                group.name === d.group
+              ) {
+                back();
+                tell("Discussion published.");
+                return;
+              }
               community(editing ? "Changes saved." : "Post published.");
             }}
           />

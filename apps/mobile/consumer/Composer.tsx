@@ -89,6 +89,9 @@ export function Composer({
           />
         )}
       </View>
+      {d.group && (
+        <Text style={[ui.label, { color: c.plum }]}>Public · {d.group}</Text>
+      )}
       {writing ? (
         <>
           {!editing &&

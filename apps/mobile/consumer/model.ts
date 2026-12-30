@@ -34,6 +34,7 @@ export type Reply = {
   liked?: boolean;
 };
 export type Draft = {
+  group?: import("./communities").GroupName;
   quoteId?: number;
   text: string;
   media: Attachment[];
