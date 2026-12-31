@@ -450,6 +450,7 @@ export function Dock({
       <DockSurface />
       <View style={{ flexDirection: "row" }}>
         <Animated.View
+          nativeID="pendoyaDockSelection"
           style={{
             position: "absolute",
             top: 0,

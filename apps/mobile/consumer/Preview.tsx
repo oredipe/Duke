@@ -1,3 +1,4 @@
+import { PreviewStatusBar } from "./PreviewStatusBar";
 import { CommunityReports, ReportForm } from "./ReportViews";
 import {
   addFlag,
@@ -254,7 +255,7 @@ export default function Preview() {
             {
               maxWidth: 410,
               maxHeight: Math.min(852, height - 32),
-              borderRadius: 38,
+              borderRadius: 48,
               overflow: "hidden",
               borderWidth: 6,
               borderColor: c.ink,
@@ -262,6 +263,7 @@ export default function Preview() {
           ],
         ]}
       >
+        {framed && <PreviewStatusBar />}
         <Session
           key={session.id}
           scene={session.scene}
@@ -275,6 +277,20 @@ export default function Preview() {
           compact={!wide}
           systemReduce={systemReduce}
         />
+        {framed && (
+          <View
+            aria-hidden
+            style={{
+              height: 5,
+              width: 126,
+              alignSelf: "center",
+              backgroundColor: "#161618",
+              borderRadius: 5,
+              marginTop: 2,
+              marginBottom: 7,
+            }}
+          />
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
