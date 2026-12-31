@@ -121,8 +121,8 @@ export default function Preview() {
     Jakarta: PlusJakartaSans_700Bold,
   });
   const { width, height } = useWindowDimensions(),
-    wide = width >= 740,
-    framed = width >= 550;
+    wide = Platform.OS === "web" && width >= 740 && height >= 600,
+    framed = Platform.OS === "web" && width >= 550 && height >= 600;
   const { preview } = useLocalSearchParams<{ preview?: string }>();
   const demo =
     preview === "market-reviews" ||
@@ -170,6 +170,7 @@ export default function Preview() {
   const launch = (scene: Scene) => restart({ id: session.id + 1, scene });
   return (
     <SafeAreaView
+      edges={["top", "left", "right", "bottom"]}
       style={[
         s.fill,
         s.row,
@@ -1739,8 +1740,10 @@ function Session({
         );
     }
   }
-  const showCreate =
-    signed && page === "Feed" && tab === "Community" && !shopPage && !carePage;
+  const showDock = signed && page === "Feed" && !shopPage && !carePage;
+  const showCreate = showDock && tab === "Community";
+  const [dockHeight, measureDock] = useState(78);
+  const clearance = showDock ? dockHeight : 0;
   if (demo && market.role !== "Buyer")
     return (
       <>
@@ -1913,7 +1916,7 @@ function Session({
             style={s.fill}
             contentContainerStyle={{
               flexGrow: 1,
-              paddingBottom: showCreate ? 80 : 0,
+              paddingBottom: clearance + (showCreate ? 80 : 0),
             }}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -1952,7 +1955,7 @@ function Session({
                 {
                   position: "absolute",
                   right: 18,
-                  bottom: 12,
+                  bottom: clearance + 12,
                   width: 56,
                   height: 56,
                   borderRadius: 28,
@@ -1962,6 +1965,23 @@ function Session({
             >
               <Icon name="plus" width={28} color={c.surface} />
             </Action>
+          )}
+          {showDock && (
+            <View
+              pointerEvents="box-none"
+              onLayout={(e) => measureDock(e.nativeEvent.layout.height)}
+              style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
+            >
+              <Dock
+                tab={navigation.findIndex(([, label]) => label === tab)}
+                select={(v) => {
+                  tell("");
+                  market.tell("");
+                  select(navigation[v]![1]);
+                }}
+                reduce={reduce}
+              />
+            </View>
           )}
         </View>
         {carePage &&
@@ -1982,17 +2002,6 @@ function Session({
             </View>
           )}
         {store && <CheckoutBar m={market} />}
-        {signed && page === "Feed" && !shopPage && !carePage && (
-          <Dock
-            tab={navigation.findIndex(([, label]) => label === tab)}
-            select={(v) => {
-              tell("");
-              market.tell("");
-              select(navigation[v]![1]);
-            }}
-            reduce={reduce}
-          />
-        )}
       </View>
       {care.filters && <Filters care={care} />}
       {drawer && (

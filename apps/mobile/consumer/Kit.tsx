@@ -1,3 +1,4 @@
+import { DockSurface } from "./DockSurface";
 import {
   useEffect,
   useRef,
@@ -441,12 +442,12 @@ export function Dock({
           marginTop: 4,
           borderRadius: 48,
           padding: 4,
-          backgroundColor: c.ivory,
-          borderColor: c.line,
           borderWidth: 1,
+          borderColor: "transparent",
         },
       ]}
     >
+      <DockSurface />
       <View style={{ flexDirection: "row" }}>
         <Animated.View
           style={{

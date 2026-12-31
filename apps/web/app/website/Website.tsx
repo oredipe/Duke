@@ -483,9 +483,11 @@ export default function Website({
           <div className="wsWrap">
             <h2>About Pendoya</h2>
             <p>
-              We’re building a place for the people who love pets and the people
-              who care for them. Our first plans are for Lagos, from
-              neighbourhood shops to local clinics.
+              Our name is inspired by <em lang="sw">upendo</em>, the Swahili
+              word for love. We’re building Pendoya to help people turn their
+              love for pets into everyday care. Starting in Lagos, we’re
+              bringing pet lovers, neighbourhood shops and veterinary clinics
+              together in one app.
             </p>
           </div>
         </section>
