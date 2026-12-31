@@ -123,6 +123,7 @@ export function discover(
         p.author === "me" ? myName : p.author,
         p.text,
         p.topic,
+        p.video?.description,
         ...(p.tags ?? []),
         ...p.media.map((m) => m.alt),
       ]

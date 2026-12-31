@@ -18,7 +18,8 @@ export const examples: SavedDraft[] = [
   },
 ];
 export function putDraft(list: SavedDraft[], id: number, content: Draft) {
-  if (!content.text.trim() && !content.media.length) return list;
+  if (!content.video && !content.text.trim() && !content.media.length)
+    return list;
   return [{ id, content }, ...list.filter((item) => item.id !== id)];
 }
 export function untag(list: SavedDraft[], pet: number) {

@@ -1,3 +1,4 @@
+import { ClipPlayer } from "./ClipPlayer";
 import { PreviewStatusBar } from "./PreviewStatusBar";
 import { forYou } from "./discovery";
 import { ThreadCare } from "./ThreadCare";
@@ -742,6 +743,7 @@ function Session({
               <Copy>{p.text}</Copy>
             </Pressable>
           ))}
+        {p.video && <ClipPlayer clip={p.video} />}
         <Carousel media={p.media} compact={!detail} />
         {p.quoteId !== undefined && (
           <Quote
@@ -1118,6 +1120,7 @@ function Session({
               group: editing.group,
               pet: editing.pet,
               media: editing.media,
+              video: editing.video,
               quoteId: editing.quoteId,
             }
           : (drafts.find((x) => x.id === draftId)?.content ?? {
@@ -1335,6 +1338,7 @@ function Session({
             <Avatar name={name(post.author)} photo={portrait(post.author)} />
             <Text style={ui.heading}>{name(post.author)}</Text>
             {!!post.text && <Copy>{post.text}</Copy>}
+            {post.video && <ClipPlayer clip={post.video} />}
             <Carousel media={post.media} />
             <Copy small>{post.likes + Number(!!post.liked)} likes</Copy>
           </View>

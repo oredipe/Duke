@@ -1,3 +1,7 @@
+import { launchImageLibraryAsync } from "expo-image-picker";
+import { Platform } from "react-native";
+import { clipError, type Clip } from "./clip";
+import { ClipPlayer } from "./ClipPlayer";
 import { Quote } from "./Conversation";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
@@ -36,6 +40,38 @@ export function Composer({
   cancel: () => void;
   editing: boolean;
 }) {
+  const [picking, pick] = useState(false);
+  async function chooseVideo() {
+    if (picking) return;
+    pick(true);
+    warn("");
+    try {
+      const result = await launchImageLibraryAsync({
+        mediaTypes: ["videos"],
+        allowsMultipleSelection: false,
+      });
+      const asset = result.assets?.[0];
+      if (!asset) return;
+      if (Platform.OS === "web" && asset.uri.startsWith("blob:"))
+        URL.revokeObjectURL(asset.uri);
+      if (asset.type !== "video" || (Platform.OS === "web" && !asset.file))
+        return warn("Choose a video from your device.");
+      const video: Clip = {
+        source: asset.file ?? asset.uri,
+        bytes: asset.fileSize ?? 0,
+        seconds: (asset.duration ?? 0) / (Platform.OS === "web" ? 1 : 1000),
+        description: "",
+      };
+      const problem = clipError(video);
+      if (problem) return warn(problem);
+      showPhotos(false);
+      updateDraft((prev) => (prev.media.length ? prev : { ...prev, video }));
+    } catch {
+      warn("Couldn’t open this video. Check access or choose another clip.");
+    } finally {
+      pick(false);
+    }
+  }
   const [d, updateDraft] = useState(initial),
     [step, go] = useState<"Write" | "Review" | "Publishing" | "Retry">("Write"),
     [photos, showPhotos] = useState(initial.media.length > 0),
@@ -82,9 +118,9 @@ export function Composer({
           <Action
             label="Save draft"
             onPress={() =>
-              d.text.trim() || d.media.length
+              d.text.trim() || d.media.length || d.video
                 ? save(d)
-                : warn("Write something or choose a photo first.")
+                : warn("Write something or choose media first.")
             }
           />
         )}
@@ -99,6 +135,7 @@ export function Composer({
             browse &&
             !d.text &&
             !d.media.length &&
+            !d.video &&
             d.pet === undefined && (
               <Action
                 label={"Drafts (" + count + ")"}
@@ -107,7 +144,8 @@ export function Composer({
               />
             )}
           <Copy small>
-            Ask a question or share a moment. Photos are optional.
+            Ask a question or share a moment. Add photos or one video if you
+            like.
           </Copy>
           <Input
             label={
@@ -119,20 +157,60 @@ export function Composer({
             set={(text) => set({ ...d, text })}
             lines={5}
           />
-          <View style={[s.row, { justifyContent: "space-between" }]}>
-            <Action
-              label={photos ? "Hide photo tools" : "Add photos"}
-              icon="photo"
-              onPress={() => showPhotos(!photos)}
-              style={s.pill}
+          {d.video ? (
+            <View style={s.stack}>
+              <ClipPlayer clip={d.video} />
+              <Input
+                label="Video description"
+                value={d.video.description}
+                lines={2}
+                set={(description) =>
+                  set({ ...d, video: { ...d.video!, description } })
+                }
+              />
+              <Copy small>
+                Describe the action and any important sounds. This clip stays on
+                your device.
+              </Copy>
+              <Action
+                label="Remove video"
+                onPress={() => set({ ...d, video: undefined })}
+              />
+            </View>
+          ) : (
+            <View
+              style={[
+                s.row,
+                { justifyContent: "space-between", flexWrap: "wrap" },
+              ]}
             >
-              <Text style={[ui.label, { color: c.plum }]}>
-                {photos ? "Hide photo tools" : "Add photos"}
-                {d.media.length ? " (" + d.media.length + ")" : ""}
-              </Text>
-            </Action>
-            <Copy small>{d.text.length}/500</Copy>
-          </View>
+              <Action
+                label={photos ? "Hide photo tools" : "Add photos"}
+                icon="photo"
+                onPress={() => showPhotos(!photos)}
+                style={s.pill}
+              >
+                <Text style={[ui.label, { color: c.plum }]}>
+                  {photos ? "Hide photo tools" : "Add photos"}
+                  {d.media.length ? " (" + d.media.length + ")" : ""}
+                </Text>
+              </Action>
+              {!d.media.length && (
+                <Action
+                  label={picking ? "Opening…" : "Add video"}
+                  style={s.pill}
+                  onPress={chooseVideo}
+                />
+              )}
+              <Copy small>{d.text.length}/500</Copy>
+            </View>
+          )}
+          {!d.video && !d.media.length && (
+            <Copy small>
+              Video · Up to 60 seconds and 50 MB. Stays on this device for this
+              session.
+            </Copy>
+          )}
           {photos && (
             <>
               <Text style={ui.label}>Sample gallery</Text>
@@ -257,6 +335,7 @@ export function Composer({
         <>
           <Copy>Public post · Only visible in this demo session.</Copy>
           {!!d.text && <Copy>{d.text}</Copy>}
+          {d.video && !busy && <ClipPlayer clip={d.video} />}
           <Carousel media={d.media} />
           {d.quoteId !== undefined && <Quote source={source} author={author} />}
           {selected && <Text style={ui.label}>With {selected.name}</Text>}

@@ -242,13 +242,17 @@ export function Drafts({
               )}
               <View style={s.fill}>
                 <Text numberOfLines={3} style={ui.body}>
-                  {content.text.trim() || "Photo post"}
+                  {content.text.trim() ||
+                    content.video?.description ||
+                    "Photo post"}
                 </Text>
                 <Text style={s.small}>
-                  {content.media.length
-                    ? content.media.length +
-                      (content.media.length === 1 ? " photo" : " photos")
-                    : "Text only"}{" "}
+                  {content.video
+                    ? "Video"
+                    : content.media.length
+                      ? content.media.length +
+                        (content.media.length === 1 ? " photo" : " photos")
+                      : "Text only"}{" "}
                   · Tap to edit
                 </Text>
               </View>

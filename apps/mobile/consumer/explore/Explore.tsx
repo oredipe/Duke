@@ -20,7 +20,12 @@ export function Tile({
   return (
     <Action
       label={
-        author + " · " + (cover?.alt ?? post.text) + " · " + likes + " likes"
+        author +
+        " · " +
+        (cover?.alt ?? post.video?.description ?? post.text) +
+        " · " +
+        likes +
+        " likes"
       }
       onPress={open}
       style={{ width: "33.333333%", height: "100%", padding: 0.75 }}
@@ -40,9 +45,13 @@ export function Tile({
           />
         ) : (
           <View style={[s.fill, { padding: 10, gap: 8 }]}>
-            <Icon name="chat" color={c.lilac} />
+            {post.video ? (
+              <Text style={[ui.label, { color: c.peach }]}>▶ Video</Text>
+            ) : (
+              <Icon name="chat" color={c.lilac} />
+            )}
             <Text numberOfLines={4} style={[ui.label, { color: c.ivory }]}>
-              {post.text}
+              {post.text || post.video?.description}
             </Text>
           </View>
         )}

@@ -37,6 +37,7 @@ export function Quote({
     >
       <View style={[s.fill, { gap: 4 }]}>
         <Text style={ui.label}>{author}</Text>
+        {source.video && <Copy small>Video · {source.video.description}</Copy>}
         {!!source.text && (
           <Text style={ui.body} numberOfLines={4}>
             {source.text}

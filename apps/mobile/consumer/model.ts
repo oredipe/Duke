@@ -1,3 +1,4 @@
+import { clipError, type Clip } from "./clip";
 export const samples = {
   ride: "Golden retriever with ears blowing in the breeze",
   flowers: "Tabby cat peeking through flowers",
@@ -34,6 +35,7 @@ export type Reply = {
   liked?: boolean;
 };
 export type Draft = {
+  video?: Clip;
   group?: import("./communities").GroupName;
   quoteId?: number;
   text: string;
@@ -155,8 +157,15 @@ export function publicPet(pets: Pet[], id?: number) {
     };
 }
 export function validate(d: Draft, pets: Pet[]) {
-  if (!d.text.trim() && !d.media.length)
-    return "Write something or add a photo.";
+  if (d.video) {
+    if (d.media.length) return "Choose photos or one video.";
+    const error = clipError(d.video);
+    if (error) return error;
+    if (!d.video.description.trim())
+      return "Describe the video and any important sounds.";
+  }
+  if (!d.video && !d.text.trim() && !d.media.length)
+    return "Write something or add a photo or video.";
   if (d.media.some((m) => !m.alt.trim()))
     return "Describe each photo for people using screen readers.";
   if (d.pet !== undefined && !publicPet(pets, d.pet))
@@ -179,7 +188,11 @@ export function publish(
   const old = posts.find((p) => p.id === id);
   if (editing ? old?.author !== "me" : !!old) return posts;
   return old
-    ? posts.map((p) => (p.id === id ? { ...p, ...draft, pet: draft.pet } : p))
+    ? posts.map((p) =>
+        p.id === id
+          ? { ...p, ...draft, video: draft.video, pet: draft.pet }
+          : p,
+      )
     : [{ ...draft, id, author: "me", likes: 0, comments: [] }, ...posts];
 }
 
@@ -250,7 +263,10 @@ export function appendReply(
 }
 
 export function shareContent(post: Post) {
-  const text = post.text.trim() || post.media.map((m) => m.alt).join(" · ");
+  const text =
+    post.text.trim() ||
+    post.video?.description ||
+    post.media.map((m) => m.alt).join(" · ");
   return post.author === "me"
     ? { text, url: undefined }
     : {
