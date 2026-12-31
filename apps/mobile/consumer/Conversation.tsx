@@ -71,11 +71,13 @@ export function Conversation({
   post,
   blocked,
   change,
+  report,
   portrait,
 }: {
   post: Post;
   blocked: string[];
   change: (p: Post) => void;
+  report: (id: number) => void;
   portrait: (a: string) => Photo;
 }) {
   const [parent, target] = useState<number>(),
@@ -169,6 +171,14 @@ export function Conversation({
                 })
               }
             />
+            {r.author !== "me" && (
+              <Action
+                label={"Report reply by " + r.author}
+                onPress={() => report(r.id)}
+              >
+                <Text style={[ui.label, { color: c.plum }]}>Report</Text>
+              </Action>
+            )}
           </View>
           {parent === r.id && editor(r.author)}
         </View>

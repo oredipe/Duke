@@ -1,3 +1,11 @@
+import { CommunityReports, ReportForm } from "./ReportViews";
+import {
+  addFlag,
+  alreadyFlagged,
+  subject,
+  type Target,
+  type Flag,
+} from "./reporting";
 import { BrowseGroups, GroupHeader, SuggestGroup } from "./CommunityViews";
 import {
   directory,
@@ -296,6 +304,7 @@ type Page =
   | "Post"
   | "Create"
   | "Report"
+  | "Community reports"
   | "Delete post"
   | "Notifications"
   | "Drafts"
@@ -373,6 +382,9 @@ function Session({
         open(to);
     }
   }
+  const [flags, setFlags] = useState<Flag[]>([]);
+  const [flagTarget, reportTarget] = useState<Target>();
+  const [appealed, setAppealed] = useState(false);
   const [reports, setReports] = useState<Report[]>([]);
   const [scanStart, setScanStart] = useState<Start>("Select pet");
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -623,6 +635,7 @@ function Session({
         }
         break;
       case "Report post":
+        reportTarget({ postId: p.id });
         open("Report");
         break;
       case "Block account":
@@ -1182,6 +1195,10 @@ function Session({
           <>
             {card(post)}
             <Conversation
+              report={(replyId) => {
+                reportTarget({ postId: post.id, replyId });
+                open("Report");
+              }}
               key={post.id}
               post={post}
               blocked={blocked}
@@ -1205,27 +1222,37 @@ function Session({
             </View>
           )
         );
-      case "Report":
+      case "Community reports":
         return (
-          <View style={s.pad}>
-            <Copy>
-              Why are you reporting this post? No report leaves the preview.
-            </Copy>
-            {[
-              "Animal cruelty",
-              "Harassment",
-              "Scam",
-              "Dangerous health advice",
-            ].map((reason) => (
-              <Button
-                key={reason}
-                secondary
-                label={reason}
-                onPress={() => community("Sample report recorded · " + reason)}
-              />
-            ))}
-          </View>
+          <CommunityReports
+            flags={flags}
+            appealed={appealed}
+            appeal={() => setAppealed(true)}
+          />
         );
+      case "Report": {
+        const item = flagTarget && subject(posts, blocked, flagTarget);
+        if (!item || !flagTarget)
+          return (
+            <View style={s.pad}>
+              <Copy>This content is unavailable.</Copy>
+            </View>
+          );
+        return (
+          <ReportForm
+            kind={flagTarget.replyId === undefined ? "Post" : "Reply"}
+            author={name(item.author)}
+            excerpt={item.text}
+            reported={alreadyFlagged(flags, flagTarget)}
+            submit={(reason) =>
+              setFlags((prev) =>
+                addFlag(prev, posts, blocked, { ...flagTarget, reason }),
+              )
+            }
+            history={() => stack([...pages.slice(0, -1), "Community reports"])}
+          />
+        );
+      }
       case "Block account":
         return (
           author !== "me" && (

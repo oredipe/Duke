@@ -1,0 +1,51 @@
+.modGrid {
+  display: grid;
+  grid-template-columns: minmax(290px, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  align-items: start;
+}
+.ad button.modRow {
+  display: grid;
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  gap: 4px;
+  padding: 16px 21px;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  border-left: 4px solid transparent;
+}
+.ad button.modRow[aria-pressed="true"] {
+  background: var(--lilac);
+  border-left-color: var(--plum);
+}
+.ad button.modRow:focus-visible {
+  outline-offset: -4px;
+}
+.modRow span {
+  color: var(--terracotta);
+  font-size: 13px;
+}
+.modDetail {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+.modDetail label {
+  display: grid;
+  gap: 8px;
+}
+.modDetail .adHint {
+  margin: 0;
+}
+.modDetail p {
+  margin: 0;
+}
+@media (max-width: 800px) {
+  .modGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modDetail {
+    padding: 16px;
+  }
+}

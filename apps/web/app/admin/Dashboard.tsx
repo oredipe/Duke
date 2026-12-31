@@ -1,4 +1,5 @@
 "use client";
+import { ModerationDesk } from "./ModerationDesk";
 import { Sidebar } from "../../ui/Sidebar";
 import { Reviews } from "../review-tools/Reviews";
 import { useState, useRef, type FormEvent } from "react";
@@ -283,14 +284,17 @@ function Detail({
   );
 }
 export default function Dashboard({
+  initialModeration,
   initialLogistics,
   initialReviews,
   linked,
 }: {
+  initialModeration: boolean;
   initialLogistics: boolean;
   initialReviews: boolean;
   linked: boolean;
 }) {
+  const [moderation, showModeration] = useState(initialModeration);
   const [logistics, showLogistics] = useState(initialLogistics);
   const [generation, resetReviews] = useState(0);
   const [reviews, setReviews] = useState(initialReviews);
@@ -314,6 +318,7 @@ export default function Dashboard({
     );
   }
   function navigate(toLog: boolean) {
+    showModeration(false);
     showLogistics(false);
     setReviews(false);
     log(toLog);
@@ -358,14 +363,22 @@ export default function Dashboard({
       <Sidebar title="Super admin">
         <nav aria-label="Admin">
           <button
-            aria-current={!logistics && !reviews && !audit ? "page" : undefined}
+            aria-current={
+              !moderation && !logistics && !reviews && !audit
+                ? "page"
+                : undefined
+            }
             onClick={() => navigate(false)}
           >
             <Icon name="check" />
             Verification
           </button>
           <button
-            aria-current={!logistics && !reviews && audit ? "page" : undefined}
+            aria-current={
+              !moderation && !logistics && !reviews && audit
+                ? "page"
+                : undefined
+            }
             onClick={() => {
               if (!current) previous.current = { id: "", y: 0 };
               navigate(true);
@@ -393,6 +406,16 @@ export default function Dashboard({
           >
             <Icon name="parcel" />
             Logistics
+          </button>
+          <button
+            aria-current={moderation ? "page" : undefined}
+            onClick={() => {
+              navigate(false);
+              showModeration(true);
+            }}
+          >
+            <Icon name="flag" />
+            Moderation
           </button>
         </nav>
         <div className="adIdentity">
@@ -440,6 +463,13 @@ export default function Dashboard({
             </button>
           </div>
         </div>
+        <div hidden={!moderation}>
+          <ModerationDesk
+            key={generation}
+            role={role}
+            record={(entry) => record((prev) => [entry, ...prev])}
+          />
+        </div>
         <div hidden={!reviews}>
           <Reviews
             key={generation}
@@ -457,7 +487,7 @@ export default function Dashboard({
             record={(entry) => record((previous) => [entry, ...previous])}
           />
         </div>
-        {!logistics && !reviews && (
+        {!moderation && !logistics && !reviews && (
           <>
             {(current || audit) && (
               <nav aria-label="Breadcrumb" className="adFlow adCrumb">

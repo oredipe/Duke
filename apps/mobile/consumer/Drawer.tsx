@@ -27,6 +27,7 @@ const items = [
   ["Transactions", "card"],
   ["Drafts", "pencil"],
   ["Saved posts", "bookmark"],
+  ["Community reports", "flag"],
   ["Settings", "gear"],
   ["Help & support", "help"],
   ["Appearance", "moon"],

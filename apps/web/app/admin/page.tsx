@@ -14,6 +14,7 @@ export default async function Page({
     const params = await searchParams;
     return (
       <Dashboard
+        initialModeration={params.view === "moderation"}
         initialLogistics={params.view === "logistics"}
         initialReviews={params.view === "reviews"}
         linked={params.linked === "1"}
