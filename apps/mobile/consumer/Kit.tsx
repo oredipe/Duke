@@ -1,3 +1,4 @@
+import { photoLabel } from "./communityLabels";
 import { DockSurface } from "./DockSurface";
 import {
   useEffect,
@@ -71,6 +72,8 @@ export function Title({ children }: { children: ReactNode }) {
   );
 }
 export function Action({
+  accessibleName,
+  expanded,
   label,
   icon,
   onPress,
@@ -79,6 +82,8 @@ export function Action({
   children,
   style,
 }: {
+  accessibleName?: string;
+  expanded?: boolean;
   label: string;
   icon?: ComponentProps<typeof Icon>["name"];
   onPress: () => void;
@@ -90,10 +95,11 @@ export function Action({
   const color = danger ? c.error : c.plum;
   return (
     <Pressable
-      accessibilityLabel={label}
+      accessibilityLabel={accessibleName ?? label}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      accessibilityState={{ selected, expanded }}
       aria-pressed={selected}
+      aria-expanded={expanded}
       onPress={onPress}
       style={({ pressed }) => [
         s.row,
@@ -191,6 +197,7 @@ export function SearchField({
   );
 }
 export function Input({
+  autoFocus = false,
   label,
   value,
   set,
@@ -202,12 +209,14 @@ export function Input({
   set: (v: string) => void;
   secure?: boolean;
   lines?: number;
+  autoFocus?: boolean;
 }) {
   return (
     <View style={{ gap: 6 }}>
       <Text style={ui.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
+        autoFocus={autoFocus}
         value={value}
         secureTextEntry={secure}
         autoComplete={secure ? "off" : undefined}
@@ -356,7 +365,8 @@ export function Carousel({
   compact?: boolean;
 }) {
   const [index, set] = useState(0),
-    current = media[index] ?? media[0];
+    position = index < media.length ? index : 0,
+    current = media[position];
   if (!current) return null;
   return (
     <View>
@@ -374,7 +384,7 @@ export function Carousel({
       >
         <Image
           source={pictures[current.photo]}
-          accessibilityLabel={current.alt}
+          accessibilityLabel={photoLabel(current.alt, position, media.length)}
           accessible
           style={{
             width: "100%",
@@ -399,15 +409,20 @@ export function Carousel({
           <Action
             icon="back"
             label="Previous photo"
-            onPress={() => set((index + media.length - 1) % media.length)}
+            onPress={() => set((position + media.length - 1) % media.length)}
           />
-          <Copy small>
-            {index + 1} / {media.length}
-          </Copy>
+          <Text
+            style={s.small}
+            accessibilityLiveRegion="polite"
+            aria-live="polite"
+            accessibilityLabel={`Photo ${position + 1} of ${media.length}`}
+          >
+            {position + 1} / {media.length}
+          </Text>
           <Action
             label="Next photo"
             icon="next"
-            onPress={() => set((index + 1) % media.length)}
+            onPress={() => set((position + 1) % media.length)}
           />
         </View>
       )}

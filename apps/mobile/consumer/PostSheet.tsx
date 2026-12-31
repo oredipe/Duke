@@ -86,7 +86,7 @@ export function PostSheet({
     const root = panel.current as unknown as HTMLElement;
     const buttons = () =>
       Array.from(root.querySelectorAll<HTMLElement>('button,[role="button"]'));
-    buttons()[0]?.focus({ preventScroll: true });
+
     function keys(e: KeyboardEvent) {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -107,6 +107,12 @@ export function PostSheet({
       previous?.focus({ preventScroll: true });
     };
   }, []);
+  useEffect(() => {
+    if (Platform.OS === "web") {
+      const root = panel.current as unknown as HTMLElement;
+      root.querySelector<HTMLElement>('button,[role="button"]')?.focus();
+    }
+  }, [sharing]);
   const { url, text } = shareContent(post);
   const value = url ?? text;
   async function send() {
@@ -162,7 +168,12 @@ export function PostSheet({
         <View
           ref={panel}
           style={{ flexShrink: 1 }}
-          accessibilityLabel="Post options"
+          {...(Platform.OS === "web"
+            ? { role: "dialog" as const, "aria-modal": true }
+            : {})}
+          accessibilityLabel={
+            (sharing ? "Share post by " : "Post options, ") + author
+          }
         >
           <View style={[s.row, { marginBottom: 10 }]}>
             <Avatar photo={photo} name={author} size={42} />
@@ -185,7 +196,7 @@ export function PostSheet({
                 <Copy small>
                   {url
                     ? "The link opens the original sample post. Your session’s replies stay here."
-                    : "This post exists only in your session. Only your text or photo descriptions can be shared."}
+                    : "This post exists only in your session. Only text or media descriptions can be shared."}
                 </Copy>
                 {!post.hidden && (
                   <Action style={s.pill} label="Quote post" onPress={quote} />

@@ -30,6 +30,7 @@ export function ThreadCare({
       >
         <EmergencyLink press={emergency} />
         <Action
+          expanded={expanded}
           label={expanded ? "Hide care options" : "Care options"}
           onPress={() => show(!expanded)}
         >

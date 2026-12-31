@@ -1,3 +1,4 @@
+import { postLabels } from "./communityLabels";
 import { ClipPlayer } from "./ClipPlayer";
 import { PreviewStatusBar } from "./PreviewStatusBar";
 import { forYou } from "./discovery";
@@ -672,6 +673,7 @@ function Session({
     return (
       <Action
         label={has ? "Unfollow" : "Follow"}
+        accessibleName={(has ? "Unfollow " : "Follow ") + name(a)}
         selected={has}
         onPress={() =>
           follow(has ? following.filter((x) => x !== a) : [...following, a])
@@ -683,6 +685,7 @@ function Session({
     const tag = publicPet(pets, p.pet);
     const detail = page === "Post";
     const count = threadRows(p, blocked).length;
+    const labels = postLabels(p, name(p.author), count);
     const source =
       p.quoteId === undefined
         ? undefined
@@ -721,7 +724,7 @@ function Session({
           </Action>
           {p.author !== "me" && followButton(p.author)}
           <Action
-            label="Post options"
+            label={labels.options}
             icon="more"
             onPress={() => {
               tell("");
@@ -774,17 +777,13 @@ function Session({
           ]}
         >
           {!detail && (
-            <Action
-              label={`Open replies (${count})`}
-              icon="chat"
-              onPress={thread}
-            >
+            <Action label={labels.replies} icon="chat" onPress={thread}>
               <Text style={ui.label}>{count}</Text>
             </Action>
           )}
           {p.author !== "me" && (
             <Action
-              label={reposted ? "Undo repost" : "Repost"}
+              label={labels.repost}
               selected={reposted}
               onPress={() => {
                 change({
@@ -811,7 +810,7 @@ function Session({
             </Action>
           )}
           <Action
-            label={p.liked ? "Unlike" : "Like"}
+            label={labels.likes}
             selected={!!p.liked}
             icon={p.liked ? "heartFilled" : "heart"}
             danger={p.liked}
@@ -820,7 +819,7 @@ function Session({
             <Text style={ui.label}>{p.likes + Number(!!p.liked)}</Text>
           </Action>
           <Action
-            label="Share or quote post"
+            label={labels.share}
             icon="share"
             onPress={() => {
               tell("");
@@ -829,7 +828,7 @@ function Session({
             }}
           />
           <Action
-            label={p.saved ? "Remove from saved" : "Save post"}
+            label={labels.save}
             selected={!!p.saved}
             onPress={() =>
               chooseOption(p, p.saved ? "Remove from saved" : "Save post")
@@ -1013,7 +1012,13 @@ function Session({
                     ? "Find your people"
                     : "No posts here yet"}
                 </Title>
-                <Copy>Discover pet lovers or share a moment of your own.</Copy>
+                <Copy>
+                  {mode === "Following"
+                    ? following.length
+                      ? "No posts to show from the people you follow yet."
+                      : "Follow someone from a post to see their updates here."
+                    : "Discover pet lovers or share a moment of your own."}
+                </Copy>
                 <Button
                   label="Explore posts"
                   onPress={() => {
@@ -1817,8 +1822,20 @@ function Session({
   return (
     <>
       {demo && <DemoRoles m={market} />}
+      {Platform.OS === "web" && tab === "Community" && (
+        <style>{`
+        #communityPreview :focus-visible {
+          outline: 3px solid ${c.plum};
+          outline-offset: -3px;
+          box-shadow: inset 0 0 0 5px white;
+        }
+        #communityContent {scroll-padding-block: 12px ${clearance + (showCreate ? 80 : 12)}px}
+        @media (forced-colors: active){#communityPreview :focus-visible{outline-color:Highlight}}
+      `}</style>
+      )}
       <View
         style={s.fill}
+        nativeID={tab === "Community" ? "communityPreview" : undefined}
         pointerEvents={drawer || care.filters ? "none" : "auto"}
         aria-hidden={care.filters || !!selectedPost}
         accessibilityElementsHidden={drawer || care.filters || !!selectedPost}
@@ -1963,6 +1980,7 @@ function Session({
         <View style={s.fill}>
           <ScrollView
             ref={scroll}
+            nativeID={tab === "Community" ? "communityContent" : undefined}
             scrollEventThrottle={16}
             onScroll={
               exploring

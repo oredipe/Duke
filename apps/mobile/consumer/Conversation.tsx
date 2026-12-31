@@ -84,17 +84,22 @@ export function Conversation({
   const [parent, target] = useState<number>(),
     [text, write] = useState("");
   const rows = threadRows(post, blocked);
+  const [sent, announce] = useState(false);
   const name = (a: string) => (a === "me" ? "You" : a);
   function editor(author?: string) {
     return (
       <View style={{ gap: 8 }}>
         <Input
           label={author ? "Reply to " + name(author) : "Add a reply"}
+          autoFocus={!!author}
           lines={2}
           value={text}
-          set={write}
+          set={(value) => {
+            announce(false);
+            write(value);
+          }}
         />
-        <View style={[s.row, { justifyContent: "flex-end" }]}>
+        <View style={[s.row, { justifyContent: "flex-end", flexWrap: "wrap" }]}>
           {author && (
             <Action
               label="Cancel"
@@ -111,6 +116,7 @@ export function Conversation({
               const next = appendReply(post, blocked, text, parent);
               if (next !== post) {
                 change(next);
+                announce(true);
                 write("");
                 target(undefined);
               }
@@ -125,6 +131,11 @@ export function Conversation({
       <Text accessibilityRole="header" style={ui.heading}>
         Replies · {rows.length}
       </Text>
+      {sent && (
+        <Text accessibilityRole="alert" style={s.small}>
+          Reply added.
+        </Text>
+      )}
       {!rows.length && <Copy small>Be the first to reply.</Copy>}
       {rows.map(({ reply: r, parent: to, depth }) => (
         <View
@@ -149,7 +160,7 @@ export function Conversation({
             </View>
           </View>
           <Copy>{r.text}</Copy>
-          <View style={s.row}>
+          <View style={[s.row, { flexWrap: "wrap" }]}>
             <Action
               label={"Reply to " + name(r.author)}
               onPress={() => target(r.id)}
