@@ -1,4 +1,6 @@
 import { PreviewStatusBar } from "./PreviewStatusBar";
+import { forYou } from "./discovery";
+import { ThreadCare } from "./ThreadCare";
 import { CommunityReports, ReportForm } from "./ReportViews";
 import {
   addFlag,
@@ -676,7 +678,7 @@ function Session({
       />
     );
   }
-  function card(p: Post) {
+  function card(p: Post, reason?: string) {
     const tag = publicPet(pets, p.pet);
     const detail = page === "Post";
     const count = threadRows(p, blocked).length;
@@ -699,6 +701,7 @@ function Session({
           { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 4, gap: 7 },
         ]}
       >
+        {reason && <Text style={[s.small, { color: c.plum }]}>{reason}</Text>}
         <View style={s.row}>
           <Action
             label={"View " + name(p.author)}
@@ -924,8 +927,13 @@ function Session({
           emergency={() => startScan("Emergency")}
         />
       );
+    const ranked =
+      mode === "For You"
+        ? forYou(posts, blocked, following, joined)
+        : undefined;
     const visible =
-      mode === "Explore"
+      ranked?.posts ??
+      (mode === "Explore"
         ? discover(
             posts.filter((p) => !inSampleAlbum(p)),
             blocked,
@@ -934,12 +942,10 @@ function Session({
             user.name,
           )
         : eligible(
-            posts.filter(
-              (p) => !p.hidden && (mode === "Following" || !p.featured),
-            ),
+            posts.filter((p) => !p.hidden && !inSampleAlbum(p)),
             blocked,
-            mode === "Following" ? following : undefined,
-          );
+            following,
+          ));
     return (
       <>
         <View style={[s.row, s.line, { paddingHorizontal: 12 }]}>
@@ -997,7 +1003,7 @@ function Session({
               />
             )}
             {visible.length ? (
-              visible.map(card)
+              visible.map((p) => card(p, ranked?.reasons.get(p.id)))
             ) : (
               <View style={s.pad}>
                 <Title>
@@ -1066,7 +1072,7 @@ function Session({
               create={() => compose(undefined, undefined, group.name)}
             />
             {list.length ? (
-              list.map(card)
+              list.map((p) => card(p))
             ) : (
               <View style={s.pad}>
                 <Copy>No discussions to show yet.</Copy>
@@ -1186,7 +1192,7 @@ function Session({
       case "Saved posts": {
         const saved = all.filter((p) => p.saved);
         return saved.length ? (
-          saved.map(card)
+          saved.map((p) => card(p))
         ) : (
           <View style={s.pad}>
             <Title>No saved posts yet</Title>
@@ -1210,12 +1216,22 @@ function Session({
         return (
           <>
             {card(post)}
+            <ThreadCare
+              key={"care-" + post.id}
+              emergency={() => startScan("Emergency")}
+              clinics={() => {
+                care.search("");
+                care.apply(clinicDefaults);
+                clinics();
+              }}
+              scan={() => startScan("Select pet")}
+            />
             <Conversation
               report={(replyId) => {
                 reportTarget({ postId: post.id, replyId });
                 open("Report");
               }}
-              key={post.id}
+              key={"replies-" + post.id}
               post={post}
               blocked={blocked}
               portrait={portrait}
